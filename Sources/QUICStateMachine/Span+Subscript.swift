@@ -19,7 +19,7 @@
 @available(macOS 10.14.4, iOS 12.2, tvOS 12.2, watchOS 5.2, *)
 extension RawSpan {
     @usableFromInline
-    subscript(index: Int) -> UInt8 {
+    package subscript(index: Int) -> UInt8 {
         unsafeLoad(fromByteOffset: index, as: UInt8.self)
     }
 }
@@ -28,7 +28,7 @@ extension RawSpan {
 @available(macOS 10.14.4, iOS 12.2, tvOS 12.2, watchOS 5.2, *)
 extension MutableRawSpan {
     @usableFromInline
-    subscript(index: Int) -> UInt8 {
+    package subscript(index: Int) -> UInt8 {
         get { unsafeLoad(fromByteOffset: index, as: UInt8.self) }
         set { storeBytes(of: newValue, toByteOffset: index, as: UInt8.self) }
     }

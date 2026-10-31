@@ -1587,37 +1587,3 @@ struct Protector: ~Copyable, PrefixedLoggable {
 
 #endif
 #endif
-
-// Availability due to Swift's `RawSpan` type
-@available(macOS 10.14.4, iOS 12.2, tvOS 12.2, watchOS 5.2, *)
-extension RawSpan {
-    @usableFromInline
-    subscript(index: Int) -> UInt8 {
-        unsafeLoad(fromByteOffset: index, as: UInt8.self)
-    }
-}
-
-// Availability due to Swift's `MutableRawSpan` type
-@available(macOS 10.14.4, iOS 12.2, tvOS 12.2, watchOS 5.2, *)
-extension MutableRawSpan {
-    subscript(index: Int) -> UInt8 {
-        get { unsafeLoad(fromByteOffset: index, as: UInt8.self) }
-        set { storeBytes(of: newValue, toByteOffset: index, as: UInt8.self) }
-    }
-}
-
-// Availability due to Swift's `RawSpan` type
-@available(macOS 10.14.4, iOS 12.2, tvOS 12.2, watchOS 5.2, *)
-extension Array where Element == UInt8 {
-    /// Copies the bytes of the given raw span into this array.
-    ///
-    /// The span must contain exactly `count` bytes.
-    init(copying bytes: RawSpan) {
-        self.init(unsafeUninitializedCapacity: bytes.byteCount) { buffer, initializedCount in
-            for i in 0..<bytes.byteCount {
-                buffer[i] = bytes[i]
-            }
-            initializedCount += bytes.byteCount
-        }
-    }
-}

@@ -25,3 +25,19 @@ extension Array {
         }
     }
 }
+
+// Availability due to Swift's `RawSpan` type
+@available(macOS 10.14.4, iOS 12.2, tvOS 12.2, watchOS 5.2, *)
+extension Array where Element == UInt8 {
+    /// Copies the bytes of the given raw span into this array.
+    ///
+    /// The span must contain exactly `count` bytes.
+    package init(copying bytes: RawSpan) {
+        self.init(unsafeUninitializedCapacity: bytes.byteCount) { buffer, initializedCount in
+            for i in 0..<bytes.byteCount {
+                buffer[i] = bytes[i]
+            }
+            initializedCount += bytes.byteCount
+        }
+    }
+}
