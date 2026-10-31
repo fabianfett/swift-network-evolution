@@ -14,8 +14,9 @@
 
 #if !NETWORK_NO_SWIFT_QUIC
 
-/// The packets a server sends without a connection, before it creates a ``QUICConnectionCore``
-/// for the client.
+/// The packets an endpoint sends without the state of a connection: a server's Version
+/// Negotiation and Retry packets before it creates a ``QUICConnectionCore`` for the client, and
+/// the Stateless Reset for a connection it has lost.
 @_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum QUICStatelessPackets {
@@ -109,6 +110,60 @@ public enum QUICStatelessPackets {
             write.buffer(token)
             write.buffer(tag)
         }
+    }
+
+    /// The most unpredictable bytes a Stateless Reset carries before its token: with the token,
+    /// the reset is 38 bytes long.
+    public static let statelessResetMaximumUnpredictableBytes = 22
+
+    /// The fewest unpredictable bytes a Stateless Reset carries: the first byte and the 38
+    /// unpredictable bits RFC 9000 Section 10.3 asks for. With the token, the reset is 21 bytes
+    /// long, the shortest datagram a peer checks for a reset.
+    public static let statelessResetMinimumUnpredictableBytes = 5
+
+    /// A Stateless Reset (RFC 9000 Section 10.3), the answer to a packet for a connection the
+    /// endpoint has no state for. It looks like a short header packet: a first byte `0b01xxxxxx`
+    /// and more unpredictable bytes, followed by the stateless reset token the endpoint issued
+    /// with the connection ID the packet was sent to.
+    ///
+    /// The reset is one byte shorter than the packet it answers, and at most 38 bytes long, so
+    /// that two endpoints can't answer each other's resets forever (RFC 9000 Section 10.3.3). It
+    /// needs at least 21 bytes, so there is none for a packet of 21 bytes or less.
+    ///
+    /// - Parameters:
+    ///   - token: The stateless reset token of the connection ID the packet was sent to.
+    ///   - triggeringPacketLength: The length of the packet this answers.
+    ///   - generator: The source of the unpredictable bytes.
+    /// - Returns: The datagram, or `nil` if the packet it answers is too short.
+    public static func statelessReset(
+        token: QUICStatelessResetToken,
+        triggeringPacketLength: Int,
+        using generator: inout some RandomNumberGenerator
+    ) -> [UInt8]? {
+        let tokenSize = QUICStatelessResetToken.size
+        guard triggeringPacketLength > Self.statelessResetMinimumUnpredictableBytes + tokenSize else {
+            return nil
+        }
+        let unpredictableBytes = min(
+            Self.statelessResetMaximumUnpredictableBytes,
+            triggeringPacketLength - 1 - tokenSize
+        )
+        var packet = [UInt8]()
+        packet.reserveCapacity(unpredictableBytes + tokenSize)
+        for _ in 0..<unpredictableBytes {
+            packet.append(UInt8.random(in: 0..<UInt8.max, using: &generator))
+        }
+        // The short header form and fixed bits; the rest of the first byte stays unpredictable.
+        packet[0] = (packet[0] & 0x3f) | 0x40
+        packet.append(contentsOf: token.token)
+        return packet
+    }
+
+    /// A Stateless Reset with unpredictable bytes from the system's random number generator; see
+    /// ``statelessReset(token:triggeringPacketLength:using:)``.
+    public static func statelessReset(token: QUICStatelessResetToken, triggeringPacketLength: Int) -> [UInt8]? {
+        var generator = SystemRandomNumberGenerator()
+        return Self.statelessReset(token: token, triggeringPacketLength: triggeringPacketLength, using: &generator)
     }
 }
 

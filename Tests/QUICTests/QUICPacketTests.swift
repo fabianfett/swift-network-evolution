@@ -406,6 +406,28 @@ final class PacketTests: XCTestCase {
         }
     }
 
+    /// SwiftNetwork's Stateless Resets are the ones `QUICStatelessPackets` builds: as long, with the
+    /// same first bits and token, and none where it builds none.
+    func testQUICStatelessResetIsTheStatelessPacket() throws {
+        let tokenBytes: [UInt8] = Array(0x30..<0x40)
+        let token = try XCTUnwrap(QUICStatelessResetToken(tokenBytes))
+        for triggeringPacketLength in -1...100 {
+            let expected = QUICStatelessPackets.statelessReset(
+                token: token,
+                triggeringPacketLength: triggeringPacketLength
+            )
+            let packet = try? QUICConnectionUtilities.createStatelessResetPacket(
+                token: token,
+                triggeringPacketLength: triggeringPacketLength
+            )
+            XCTAssertEqual(packet?.count, expected?.count, "for \(triggeringPacketLength) bytes")
+            if let packet {
+                XCTAssertEqual(packet[0] & 0xc0, 0x40)
+                XCTAssertEqual(Array(packet.suffix(16)), tokenBytes)
+            }
+        }
+    }
+
     func testQUICStatelessResetIsSmallerThanTriggeringPacket() throws {
         // RFC 9000 §10.3.3: every Stateless Reset must be smaller than the packet that triggered it.
         // Otherwise two endpoints answering each other's resets loop forever.

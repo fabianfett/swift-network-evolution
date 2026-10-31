@@ -25,7 +25,8 @@ import XCTest
 @_spi(SwiftTLSOptions) @_spi(SwiftTLSProtocol) @_weakLinked internal import SwiftTLS
 #endif
 
-/// The Version Negotiation and Retry packets a server builds with `QUICStatelessPackets`.
+/// The Version Negotiation, Retry and Stateless Reset packets an endpoint builds with
+/// `QUICStatelessPackets`.
 @available(Network 0.1.0, *)
 final class QUICStatelessPacketsTests: XCTestCase {
     private static func deliver(_ datagram: [UInt8], to machine: inout QUICConnectionCore, now: NetworkClock.Instant) {
@@ -165,6 +166,92 @@ final class QUICStatelessPacketsTests: XCTestCase {
         XCTAssertTrue(pair.clientEvents.contains(.connected), "client events: \(pair.clientEvents)")
         XCTAssertTrue(pair.serverEvents.contains(.connected), "server events: \(pair.serverEvents)")
         XCTAssertNil(pair.client.closeReason)
+    }
+
+    // MARK: Stateless Reset
+
+    private static let resetToken: [UInt8] = Array(0x30..<0x40)
+
+    func testAStatelessResetLooksLikeAShortHeaderAndEndsInTheToken() throws {
+        let token = try XCTUnwrap(QUICStatelessResetToken(Self.resetToken))
+        var generator = SplitMixGenerator(seed: 1)
+        for triggeringPacketLength in [22, 23, 30, 38, 39, 40, 1200, 65527] {
+            let packet = try XCTUnwrap(
+                QUICStatelessPackets.statelessReset(
+                    token: token,
+                    triggeringPacketLength: triggeringPacketLength,
+                    using: &generator
+                ),
+                "no reset for \(triggeringPacketLength) bytes"
+            )
+            // Shorter than the packet it answers, and at most 38 bytes.
+            XCTAssertEqual(packet.count, min(38, triggeringPacketLength - 1), "for \(triggeringPacketLength) bytes")
+            XCTAssertEqual(packet[0] & 0xc0, 0x40, "short header form and fixed bit")
+            XCTAssertEqual(Array(packet.suffix(16)), Self.resetToken)
+        }
+    }
+
+    func testThereIsNoStatelessResetForAPacketOf21BytesOrLess() throws {
+        let token = try XCTUnwrap(QUICStatelessResetToken(Self.resetToken))
+        for triggeringPacketLength in [Int.min, -1, 0, 1, 20, 21] {
+            XCTAssertNil(
+                QUICStatelessPackets.statelessReset(token: token, triggeringPacketLength: triggeringPacketLength),
+                "for \(triggeringPacketLength) bytes"
+            )
+        }
+        // The shortest reset a peer looks for.
+        let shortest = QUICStatelessPackets.statelessReset(token: token, triggeringPacketLength: 22)
+        XCTAssertEqual(shortest?.count, 21)
+    }
+
+    func testTheUnpredictableBytesComeFromTheGenerator() throws {
+        let token = try XCTUnwrap(QUICStatelessResetToken(Self.resetToken))
+        func reset(seed: UInt64) -> [UInt8]? {
+            var generator = SplitMixGenerator(seed: seed)
+            return QUICStatelessPackets.statelessReset(token: token, triggeringPacketLength: 1200, using: &generator)
+        }
+        XCTAssertEqual(reset(seed: 7), reset(seed: 7))
+        XCTAssertNotEqual(reset(seed: 7), reset(seed: 8))
+        // The first byte keeps six unpredictable bits.
+        let firstBytes = Set((0..<64).compactMap { reset(seed: $0)?.first })
+        XCTAssertGreaterThan(firstBytes.count, 16)
+        XCTAssertTrue(firstBytes.allSatisfy { $0 & 0xc0 == 0x40 })
+    }
+
+    /// A client whose server lost its state ends the connection on the server's reset, down to
+    /// the shortest one.
+    func testAClientRecognisesAStatelessReset() throws {
+        let token = try XCTUnwrap(QUICStatelessResetToken(Self.resetToken))
+        for triggeringPacketLength in [22, 1200] {
+            var serverConfiguration = QUICConnectionCore.Configuration(tls: SwiftTLSOptions())
+            serverConfiguration.statelessResetToken = token
+            var pair = LockstepPair(serverConfiguration: serverConfiguration)
+            pair.exchange()
+            XCTAssertTrue(pair.clientEvents.contains(.connected), "client events: \(pair.clientEvents)")
+            let reset = try XCTUnwrap(
+                QUICStatelessPackets.statelessReset(token: token, triggeringPacketLength: triggeringPacketLength)
+            )
+            Self.deliver(reset, to: &pair.client, now: pair.now)
+            XCTAssertEqual(pair.client.closeReason, .statelessReset, "for \(triggeringPacketLength) bytes")
+            XCTAssertTrue(LockstepPair.drain(&pair.client, now: pair.now).isEmpty, "a reset connection sends nothing")
+        }
+    }
+}
+
+/// SplitMix64, for unpredictable bytes that repeat from test run to test run.
+private struct SplitMixGenerator: RandomNumberGenerator {
+    var state: UInt64
+
+    init(seed: UInt64) {
+        self.state = seed
+    }
+
+    mutating func next() -> UInt64 {
+        self.state &+= 0x9e37_79b9_7f4a_7c15
+        var z = self.state
+        z = (z ^ (z >> 30)) &* 0xbf58_476d_1ce4_e5b9
+        z = (z ^ (z >> 27)) &* 0x94d0_49bb_1331_11eb
+        return z ^ (z >> 31)
     }
 }
 
