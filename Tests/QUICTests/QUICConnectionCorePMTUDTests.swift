@@ -15,6 +15,7 @@
 import XCTest
 
 @_spi(Essentials) @_spi(ProtocolProvider) @testable import SwiftNetwork
+@testable import QUICStateMachine
 
 #if IMPORT_CRYPTO && !NETWORK_NO_SWIFT_QUIC
 
@@ -102,7 +103,10 @@ final class QUICConnectionCorePMTUDTests: XCTestCase {
         XCTAssertFalse(pmtud.probePending)
         // An acknowledgement of a probe of an earlier search changes nothing.
         XCTAssertNil(pmtud.probeAcknowledged(datagramSize: 1272, packetNumber: 9, interval: .seconds(1), now: now))
-        XCTAssertEqual(pmtud.probeAcknowledged(datagramSize: 1272, packetNumber: 10, interval: .seconds(1), now: now), 1272)
+        XCTAssertEqual(
+            pmtud.probeAcknowledged(datagramSize: 1272, packetNumber: 10, interval: .seconds(1), now: now),
+            1272
+        )
         XCTAssertEqual(pmtud.probeMTU, 1350)
         for attempt in 1...3 {
             XCTAssertTrue(pmtud.probePending, "attempt \(attempt)")

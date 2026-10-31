@@ -15,6 +15,7 @@
 import XCTest
 
 @_spi(Essentials) @_spi(ProtocolProvider) @testable import SwiftNetwork
+@testable import QUICStateMachine
 
 #if IMPORT_CRYPTO && !NETWORK_NO_SWIFT_QUIC && DEBUG
 
@@ -50,7 +51,9 @@ final class QUICConnectionCoreEarlyDataTests: XCTestCase {
         let defaults = QUICConnectionCore.Configuration(tlsOptions: SwiftTLSProtocol.Options())
         var parameters = TransportParameters()
         parameters.append(.initialMaxData(value: defaults.initialMaxData))
-        parameters.append(.initialMaxStreamDataBidirectionalLocal(value: defaults.initialMaxStreamDataBidirectionalLocal))
+        parameters.append(
+            .initialMaxStreamDataBidirectionalLocal(value: defaults.initialMaxStreamDataBidirectionalLocal)
+        )
         parameters.append(
             .initialMaxStreamDataBidirectionalRemote(value: defaults.initialMaxStreamDataBidirectionalRemote)
         )

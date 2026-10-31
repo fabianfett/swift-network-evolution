@@ -12,8 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials) @_spi(ProtocolProvider) import QUICStateMachine
-
 #if !NETWORK_NO_SWIFT_QUIC
 
 /// The connection IDs of both endpoints (RFC 9000 Section 5.1).

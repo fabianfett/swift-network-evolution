@@ -186,7 +186,7 @@ let package = Package(
         ),
         .testTarget(
             name: "SwiftNetworkTests",
-            dependencies: ["SwiftNetwork", "SwiftNetworkTestHarness", "SwiftNetworkTestSupport"],
+            dependencies: ["QUICStateMachine", "SwiftNetwork", "SwiftNetworkTestHarness", "SwiftNetworkTestSupport"],
             swiftSettings: availabilityMacros + settings,
             linkerSettings: [.unsafeFlags(swiftFuzzFlags, fuzzBuildCondition)]
         ),
@@ -252,7 +252,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "FuzzQUICPackets",
-            dependencies: ["SwiftNetwork"],
+            dependencies: ["QUICStateMachine", "SwiftNetwork"],
             path: "Tests/Fuzzers/QUICPackets",
             swiftSettings: availabilityMacros + settings + [.unsafeFlags(["-parse-as-library"])],
             linkerSettings: [.unsafeFlags(swiftFuzzFlags, fuzzBuildCondition)]

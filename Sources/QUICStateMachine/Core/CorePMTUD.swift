@@ -12,8 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials) @_spi(ProtocolProvider) import QUICStateMachine
-
 #if !NETWORK_NO_SWIFT_QUIC
 
 /// Datagram packetization layer path MTU discovery of one path (RFC 9000 Section 14.3, RFC 8899).

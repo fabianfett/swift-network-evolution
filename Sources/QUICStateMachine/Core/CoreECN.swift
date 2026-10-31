@@ -12,8 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials) @_spi(ProtocolProvider) import QUICStateMachine
-
 #if !NETWORK_NO_SWIFT_QUIC
 
 /// The ECN counts of one packet number space: the packets that arrived with each codepoint, or

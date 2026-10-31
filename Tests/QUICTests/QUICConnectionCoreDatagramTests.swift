@@ -15,6 +15,7 @@
 import XCTest
 
 @_spi(Essentials) @_spi(ProtocolProvider) @testable import SwiftNetwork
+@testable import QUICStateMachine
 
 #if IMPORT_CRYPTO && !NETWORK_NO_SWIFT_QUIC
 

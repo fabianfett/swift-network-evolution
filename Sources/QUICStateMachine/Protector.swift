@@ -155,9 +155,7 @@ package enum TLSCipherSuite: CaseIterable {
 ///
 /// Creating a cryptor costs several allocations, which `CCCrypt` would pay on every packet. ECB carries no state from
 /// one block to the next, so a single cryptor can encrypt every sample its key protects.
-///
-/// `package` for the metadata, which SwiftNetwork's optimized builds use to destroy a `Protector`.
-package struct HeaderProtectionCryptor: ~Copyable {
+struct HeaderProtectionCryptor: ~Copyable {
     private let cryptor: CCCryptorRef?
 
     /// Creates a cryptor for `key`, or one that fails every operation when `key` is `nil` or unusable.
@@ -210,9 +208,8 @@ package struct HeaderProtectionCryptor: ~Copyable {
 }
 #endif
 
-// `package` for the metadata, which SwiftNetwork's optimized builds use to destroy a `Protector`.
 @available(Network 0.1.0, *)
-package struct SecFramerKeys: ~Copyable {
+struct SecFramerKeys: ~Copyable {
     enum KeyType: Equatable {
         case aesGCM
         case chaChaPoly

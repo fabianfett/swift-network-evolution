@@ -22,6 +22,10 @@ import XCTest
 @_spi(Essentials) @_spi(ProtocolProvider) @testable import Network
 #endif
 
+#if canImport(QUICStateMachine)
+@testable import QUICStateMachine
+#endif
+
 #if canImport(SwiftNetworkTestHarness)
 @_spi(TestHarness) @_spi(Essentials) @_spi(ProtocolProvider) import SwiftNetworkTestHarness
 #endif
@@ -103,7 +107,8 @@ final class SwiftNetworkQUICCIDTests: NetTestCase {
                     )
 
                     expectedConnectionID = dcid
-                    expectedStatelessResetToken = clientInstance.coreBox?.core.connectionIDs.peer.first { $0.connectionID == dcid }?.token
+                    expectedStatelessResetToken =
+                        clientInstance.coreBox?.core.connectionIDs.peer.first { $0.connectionID == dcid }?.token
                     XCTAssertNotNil(
                         expectedStatelessResetToken,
                         "The server's connection ID should have an associated stateless reset token"

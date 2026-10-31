@@ -15,6 +15,7 @@
 import XCTest
 
 @_spi(Essentials) @_spi(ProtocolProvider) @testable import SwiftNetwork
+@testable import QUICStateMachine
 
 #if IMPORT_CRYPTO && !NETWORK_NO_SWIFT_QUIC
 
@@ -129,7 +130,11 @@ final class QUICConnectionCoreAdapterTests: XCTestCase {
             XCTAssertTrue(finished)
             pair.server = consume server
             pair.exchange()
-            XCTAssertEqual(pair.client.peerMaxStreams(bidirectional: false), automatic ? 2 : 1, "automatic: \(automatic)")
+            XCTAssertEqual(
+                pair.client.peerMaxStreams(bidirectional: false),
+                automatic ? 2 : 1,
+                "automatic: \(automatic)"
+            )
             guard !automatic else { continue }
             XCTAssertNil(pair.client.openStream(bidirectional: false))
 

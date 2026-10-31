@@ -18,6 +18,7 @@ import XCTest
 
 #if canImport(SwiftNetwork)
 @_spi(Essentials) @_spi(ProtocolProvider) @testable import SwiftNetwork
+@testable import QUICStateMachine
 #elseif canImport(Network)
 @_spi(Essentials) @_spi(ProtocolProvider) import Network
 #endif

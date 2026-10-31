@@ -22,6 +22,9 @@ import Foundation
 #elseif canImport(Network)
 @_spi(Essentials) @_spi(ProtocolProvider) @testable import Network
 #endif
+#if canImport(QUICStateMachine)
+@testable import QUICStateMachine
+#endif
 #endif
 
 #if !Fuzzing

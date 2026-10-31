@@ -18,6 +18,7 @@ import XCTest
 
 #if canImport(SwiftNetwork)
 @_spi(Essentials) @_spi(ProtocolProvider) @testable import SwiftNetwork
+@testable import QUICStateMachine
 #elseif canImport(Network)
 @_spi(Essentials) @_spi(ProtocolProvider) import Network
 #endif
@@ -170,7 +171,10 @@ final class SwiftNetworkQUICUngracefulCloseTests: NetTestCase {
                 let expectation = XCTestExpectation(description: "Wait for the client to handle the packet")
                 harness.context.async {
                     if let server = harness.state?.serverInstance {
-                        XCTAssertFalse(server.coreBox?.core.isHandshakeComplete ?? true, "server still in the handshake")
+                        XCTAssertFalse(
+                            server.coreBox?.core.isHandshakeComplete ?? true,
+                            "server still in the handshake"
+                        )
                         server.fromExternal { eventContext in
                             // HANDSHAKE_DONE is only allowed in 1-RTT packets
                             server.coreBox?.core.injectFrame([0x1e], in: .handshake)

@@ -15,6 +15,7 @@
 import XCTest
 
 @_spi(Essentials) @_spi(ProtocolProvider) @testable import SwiftNetwork
+@testable import QUICStateMachine
 
 #if IMPORT_CRYPTO && !NETWORK_NO_SWIFT_QUIC
 
@@ -52,7 +53,10 @@ final class QUICConnectionCoreCongestionControlTests: XCTestCase {
     func testCubicIsTheDefault() {
         let pair = LockstepPair()
         XCTAssertEqual(pair.client.recovery.controller.algorithm, .cubic)
-        XCTAssertEqual(QUICConnectionCore.Configuration(tlsOptions: SwiftTLSProtocol.Options()).congestionControl, .cubic)
+        XCTAssertEqual(
+            QUICConnectionCore.Configuration(tlsOptions: SwiftTLSProtocol.Options()).congestionControl,
+            .cubic
+        )
     }
 
     func testCubicReducesTheWindowByBetaForCEMarks() throws {
