@@ -504,6 +504,7 @@ extension QUICConnectionCore {
                         frames: &frames,
                         isAckEliciting: &isAckEliciting,
                         earlyData: isEarlyData,
+                        sharesDatagram: offset > 0,
                         now: now
                     ) {
                         // PATH_CHALLENGE and PATH_RESPONSE need a datagram of 1200 bytes.
@@ -629,12 +630,14 @@ extension QUICConnectionCore {
 
     /// Writes the 1-RTT frames due. Returns whether PATH_CHALLENGE or PATH_RESPONSE was among
     /// them. A 0-RTT packet carries only what the application sends (RFC 9000 Section 12.4).
+    /// `sharesDatagram` tells whether packets of other spaces come before it in the datagram.
     private mutating func writeApplicationFrames(
         into writer: inout CoreWriter,
         limit: Int,
         frames: inout [CoreSentFrame],
         isAckEliciting: inout Bool,
         earlyData: Bool,
+        sharesDatagram: Bool,
         now: NetworkClock.Instant
     ) -> Bool {
         #if DEBUG
@@ -701,7 +704,13 @@ extension QUICConnectionCore {
         if !earlyData {
             self.writeConnectionIDFrames(into: &writer, limit: limit, frames: &frames, isAckEliciting: &isAckEliciting)
         }
-        self.writeDatagramFrames(into: &writer, limit: limit, frames: &frames, isAckEliciting: &isAckEliciting)
+        self.writeDatagramFrames(
+            into: &writer,
+            limit: limit,
+            frames: &frames,
+            isAckEliciting: &isAckEliciting,
+            sharesDatagram: sharesDatagram
+        )
 
         // Stream frames, round robin.
         var deferred: [UInt64] = []
@@ -746,12 +755,14 @@ extension QUICConnectionCore {
     }
 
     /// Writes queued DATAGRAM frames, oldest first, as long as they fit. One that can never fit
-    /// a packet, or the peer's limit, is dropped.
+    /// a packet, or the peer's limit, is dropped: DATAGRAM frames can't be split across packets
+    /// (RFC 9221 Section 5).
     private mutating func writeDatagramFrames(
         into writer: inout CoreWriter,
         limit: Int,
         frames: inout [CoreSentFrame],
-        isAckEliciting: inout Bool
+        isAckEliciting: inout Bool,
+        sharesDatagram: Bool
     ) {
         let maximumPayload = self.maxDatagramPayloadSize
         while let payload = self.datagramsToSend.first {
@@ -762,13 +773,15 @@ extension QUICConnectionCore {
             }
             let frameLength = 1 &+ CoreWriter.vleLength(UInt64(payload.count)) &+ payload.count
             guard writer.offset &+ frameLength <= limit else {
-                if frames.isEmpty {
-                    // Nothing else is in this packet, so the datagram won't fit any packet.
+                if frames.isEmpty && !sharesDatagram {
+                    // Nothing else is in this packet or its datagram, so the datagram won't fit
+                    // any packet.
                     self.log.debug("Dropping a datagram of \(payload.count) bytes that doesn't fit a packet")
                     self.datagramsToSend.removeFirst()
                     continue
                 }
-                // The next packet has more room.
+                // The next packet, or one with the next datagram to itself, has more room. The
+                // datagrams queued after this one wait behind it, so they stay in order.
                 return
             }
             guard writer.vle(0x31), writer.vle(UInt64(payload.count)), writer.bytes(payload.span.bytes) else { return }

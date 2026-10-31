@@ -191,6 +191,65 @@ final class QUICConnectionCoreDatagramTests: XCTestCase {
         XCTAssertEqual(pair.client.datagramsToSend.count, 0)
     }
 
+    /// A datagram as large as fits a 1-RTT packet, queued while the client still owes a
+    /// Handshake acknowledgement, waits for the next UDP datagram instead of being dropped for
+    /// not fitting behind the Handshake packet. The datagram queued after it stays behind it.
+    func testAFullSizeDatagramWaitsForAHandshakeAcknowledgementToGoFirst() {
+        var pair = LockstepPair(
+            clientConfiguration: Self.configuration(maxDatagramFrameSize: 65535),
+            serverConfiguration: Self.configuration(maxDatagramFrameSize: 65535)
+        )
+        let initials = LockstepPair.drain(&pair.client, now: pair.now)
+        let ids = LockstepPair.connectionIDs(ofInitial: initials[0])
+        var server = QUICConnectionCore(
+            serverWith: pair.serverConfiguration,
+            localConnectionID: QUICConnectionID(8),
+            originalDestinationConnectionID: ids.destination,
+            peerConnectionID: ids.source,
+            now: pair.now
+        )
+        for var datagram in initials {
+            var span = datagram.mutableSpan
+            server.receive(&span, now: pair.now)
+        }
+        for var datagram in LockstepPair.drain(&server, now: pair.now) {
+            var span = datagram.mutableSpan
+            pair.client.receive(&span, now: pair.now)
+        }
+        XCTAssertTrue(pair.client.isHandshakeComplete)
+        // The client's Finished and its first 1-RTT packet, held back so the server keeps its
+        // Handshake keys and sends another Handshake packet.
+        let finished = LockstepPair.drain(&pair.client, now: pair.now)
+        server.injectFrame([0x01], in: .handshake)
+        for var datagram in LockstepPair.drain(&server, now: pair.now) {
+            var span = datagram.mutableSpan
+            pair.client.receive(&span, now: pair.now)
+        }
+        XCTAssertTrue(pair.client.acks[.handshake].hasAckToSend)
+
+        let maximum = pair.client.maxDatagramPayloadSize
+        let payloads = [[UInt8](repeating: 3, count: maximum), [4]]
+        for payload in payloads {
+            XCTAssertTrue(pair.client.sendDatagram(payload.span.bytes))
+        }
+        let sent = LockstepPair.drain(&pair.client, now: pair.now)
+        // The first datagram starts with the Handshake acknowledgement; the 1-RTT packet after it
+        // has no room for the full size datagram.
+        XCTAssertEqual(sent.first.map { $0[0] & 0xf0 }, 0xe0)
+        XCTAssertGreaterThanOrEqual(sent.count, 2)
+        XCTAssertEqual(pair.client.datagramsToSend.count, 0)
+        for var datagram in finished + sent {
+            var span = datagram.mutableSpan
+            server.receive(&span, now: pair.now)
+        }
+        XCTAssertEqual(Self.readDatagrams(&server).map(\.count), payloads.map(\.count))
+        pair.server = consume server
+        pair.exchange()
+        XCTAssertTrue(pair.client.isHandshakeConfirmed)
+        XCTAssertNil(pair.client.closeReason)
+        XCTAssertNil(pair.server?.closeReason)
+    }
+
     func testTheClientPadsItsInitialToTheConfiguredSize() {
         var configuration = QUICConnectionCore.Configuration(tlsOptions: SwiftTLSProtocol.Options())
         configuration.initialDatagramSize = 1300
