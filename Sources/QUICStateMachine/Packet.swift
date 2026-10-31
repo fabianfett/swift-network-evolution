@@ -12,8 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials) @_spi(ProtocolProvider) import QUICStateMachine
-
 #if !NETWORK_NO_SWIFT_QUIC
 
 #if canImport(BasicContainers)
@@ -34,47 +32,47 @@ internal import os
 #endif
 
 @available(Network 0.1.0, *)
-struct Packet: ~Copyable {
-    static let longHeaderBaseSize = 5
+package struct Packet: ~Copyable {
+    package static let longHeaderBaseSize = 5
 
-    private(set) var destinationConnectionID: QUICConnectionID?
-    private(set) var sourceConnectionID: QUICConnectionID?
+    package private(set) var destinationConnectionID: QUICConnectionID?
+    package private(set) var sourceConnectionID: QUICConnectionID?
 
-    private(set) var lastAcked: PacketNumber = .none
+    package private(set) var lastAcked: PacketNumber = .none
 
     // The length of the long or short header, before packet numbers
-    var headerLength: UInt16 = 0
+    package var headerLength: UInt16 = 0
 
     // The length of the payload, including packet number, frames, and tag
-    var payloadLength: UInt16 = 0
+    package var payloadLength: UInt16 = 0
 
     // The length of the packet number, which is the first part of the payload
-    var packetNumberLength: UInt8 = 0
+    package var packetNumberLength: UInt8 = 0
 
     // The length of the tag, which is the last part of the payload
-    var tagLength: UInt8 = 0
+    package var tagLength: UInt8 = 0
 
-    var totalLength: Int {
+    package var totalLength: Int {
         Int(headerLength + payloadLength)
     }
 
-    var packetNumberOffset: Int? {
+    package var packetNumberOffset: Int? {
         guard headerLength > 0 else { return nil }
         return Int(headerLength)
     }
-    var headerRange: Range<Int> {
+    package var headerRange: Range<Int> {
         0..<Int(headerLength) + Int(packetNumberLength)
     }
-    var payloadRange: Range<Int> {
+    package var payloadRange: Range<Int> {
         (Int(headerLength) + Int(packetNumberLength))..<(Int(headerLength) + Int(payloadLength) - Int(tagLength))
     }
-    var tagRange: Range<Int> {
+    package var tagRange: Range<Int> {
         (Int(headerLength) + Int(payloadLength) - Int(tagLength))..<(Int(headerLength) + Int(payloadLength))
     }
 
     // Note: sampleRange is independent of the value of the actual packet number
     // It always starts 4 bytes after the packet number (i.e. assumes 4 bytes packet number)
-    var sampleRange: Range<Int> {
+    package var sampleRange: Range<Int> {
         precondition(
             packetNumberOffset != nil,
             "Attempt to use sampleRange before packetNumberOffset is known"
@@ -83,44 +81,44 @@ struct Packet: ~Copyable {
         return sampleStart..<(sampleStart + Int(tagLength))
     }
 
-    private(set) var keyState: PacketKeyState?
+    package private(set) var keyState: PacketKeyState?
 
-    var identifier: PacketIdentifier
-    var number: PacketNumber {
+    package var identifier: PacketIdentifier
+    package var number: PacketNumber {
         get { identifier.number }
         set(newValue) {
             identifier.number = newValue
         }
     }
-    var numberSpace: PacketNumberSpace {
+    package var numberSpace: PacketNumberSpace {
         identifier.space
     }
 
-    private(set) var token: [UInt8]?
-    var tokenLength: Int {
+    package private(set) var token: [UInt8]?
+    package var tokenLength: Int {
         token?.count ?? 0
     }
-    var tag: [UInt8]?
+    package var tag: [UInt8]?
 
     // Initial and Version Negotiation Packet
-    private(set) var version: QUICVersion?
+    package private(set) var version: QUICVersion?
 
     // Version Negotiation
-    private(set) var versions: [QUICVersion]?
+    package private(set) var versions: [QUICVersion]?
 
     // Flags
-    struct Flags: OptionSet {
-        init(rawValue: Self.RawValue) {
+    package struct Flags: OptionSet {
+        package init(rawValue: Self.RawValue) {
             self.rawValue = rawValue
         }
-        var rawValue: UInt8
-        static let longHeader = Flags(rawValue: 1 << 0)
-        static let spinValue = Flags(rawValue: 1 << 2)
-        static let versionNegotiation = Flags(rawValue: 1 << 3)
-        static let failedDecryption = Flags(rawValue: 1 << 4)
+        package var rawValue: UInt8
+        package static let longHeader = Flags(rawValue: 1 << 0)
+        package static let spinValue = Flags(rawValue: 1 << 2)
+        package static let versionNegotiation = Flags(rawValue: 1 << 3)
+        package static let failedDecryption = Flags(rawValue: 1 << 4)
     }
     private var flags = Flags()
-    var longHeader: Bool {
+    package var longHeader: Bool {
         get { flags.contains(.longHeader) }
         set {
             if newValue {
@@ -130,7 +128,7 @@ struct Packet: ~Copyable {
             }
         }
     }
-    var spinValue: Bool {
+    package var spinValue: Bool {
         get { flags.contains(.spinValue) }
         set {
             if newValue {
@@ -140,7 +138,7 @@ struct Packet: ~Copyable {
             }
         }
     }
-    var versionNegotiation: Bool {
+    package var versionNegotiation: Bool {
         get { flags.contains(.versionNegotiation) }
         set {
             if newValue {
@@ -150,7 +148,7 @@ struct Packet: ~Copyable {
             }
         }
     }
-    var failedDecryption: Bool {
+    package var failedDecryption: Bool {
         get { flags.contains(.failedDecryption) }
         set {
             if newValue {
@@ -161,14 +159,14 @@ struct Packet: ~Copyable {
         }
     }
 
-    private(set) var retryFirstOctet: UInt8?
-    var retry: Bool {
+    package private(set) var retryFirstOctet: UInt8?
+    package var retry: Bool {
         retryFirstOctet != nil
     }
 
     // Note well: For use ONLY with test vectors from RFC 9001
     private var _overrideSentNumberSize: EncodedPacketNumber.Size?
-    var overrideSentNumberSize: EncodedPacketNumber.Size? {
+    package var overrideSentNumberSize: EncodedPacketNumber.Size? {
         get {
             if let _overrideSentNumberSize {
                 outlinedProtoLogError("WARNING: Reading overrideSentNumberSize only be used for unit testing!")
@@ -186,7 +184,7 @@ struct Packet: ~Copyable {
         }
     }
 
-    init(
+    package init(
         versionNegotiation: Bool = false,
         number: PacketNumber,
         lastAcked: PacketNumber,
@@ -209,7 +207,7 @@ struct Packet: ~Copyable {
     }
 
     // Version Negotiation Packet
-    init(
+    package init(
         destinationConnectionID: QUICConnectionID,
         sourceConnectionID: QUICConnectionID,
         version: QUICVersion,
@@ -234,7 +232,7 @@ struct Packet: ~Copyable {
     }
 
     // Initial Packet
-    init(
+    package init(
         retryFirstOctet: UInt8? = nil,
         destinationConnectionID: QUICConnectionID,
         sourceConnectionID: QUICConnectionID,
@@ -262,7 +260,7 @@ struct Packet: ~Copyable {
     }
 
     // 0-RTT Packet, Handshake Packet, and Initial Packets
-    init(
+    package init(
         destinationConnectionID: QUICConnectionID,
         sourceConnectionID: QUICConnectionID,
         keyState: PacketKeyState,
@@ -288,7 +286,7 @@ struct Packet: ~Copyable {
     }
 
     // Short Header Packet
-    init(destinationConnectionID: QUICConnectionID, headerLength: UInt16, spin: Bool) {
+    package init(destinationConnectionID: QUICConnectionID, headerLength: UInt16, spin: Bool) {
         identifier = PacketIdentifier(space: .applicationData, number: .none)
         self.destinationConnectionID = destinationConnectionID
         self.headerLength = headerLength
@@ -297,7 +295,7 @@ struct Packet: ~Copyable {
         keyState = .phase0
     }
 
-    static func requiresLongHeader(keyState: PacketKeyState?) -> Bool {
+    package static func requiresLongHeader(keyState: PacketKeyState?) -> Bool {
         switch keyState {
         case .phase0, .phase1:
             return false
@@ -414,7 +412,7 @@ struct Packet: ~Copyable {
     }
 
     // To be called after header is unclaimed
-    func updateLongHeaderPayloadLength(
+    package func updateLongHeaderPayloadLength(
         bytes: inout PacketBytes,
         payloadLengthOffset: Int
     ) throws(QUICError) {
@@ -478,7 +476,7 @@ struct Packet: ~Copyable {
     }
 
     // MARK: Serialize to wire format
-    mutating func writeHeader(
+    package mutating func writeHeader(
         into bytes: inout PacketBytes,
         lastAcked: PacketNumber,
         token: [UInt8]? = nil,
@@ -501,44 +499,7 @@ struct Packet: ~Copyable {
         }
     }
 
-    mutating func writeHeader(
-        into frame: inout Frame,
-        lastAcked: PacketNumber,
-        token: [UInt8]? = nil,
-        payloadLengthOffset: inout Int?,
-        truncatedPacketNumberLength: inout Int,
-        spin: Bool = false,
-        headerVersion: UInt32? = nil,
-    ) throws(QUICError) {
-        let written: Void? = try frame.withPacketBytes { bytes throws(QUICError) in
-            try self.writeHeader(
-                into: &bytes,
-                lastAcked: lastAcked,
-                token: token,
-                payloadLengthOffset: &payloadLengthOffset,
-                truncatedPacketNumberLength: &truncatedPacketNumberLength,
-                spin: spin,
-                headerVersion: headerVersion
-            )
-        }
-        guard written != nil else {
-            throw QUICError.packet(QUICPacketError.serializationBufferTooSmall)
-        }
-    }
-
-    func updateLongHeaderPayloadLength(
-        frame: inout Frame,
-        payloadLengthOffset: Int
-    ) throws(QUICError) {
-        let written: Void? = try frame.withPacketBytes { bytes throws(QUICError) in
-            try self.updateLongHeaderPayloadLength(bytes: &bytes, payloadLengthOffset: payloadLengthOffset)
-        }
-        guard written != nil else {
-            throw QUICError.packet(QUICPacketError.serializationBufferTooSmall)
-        }
-    }
-
-    mutating func update(spinValue: Bool) {
+    package mutating func update(spinValue: Bool) {
         if !longHeader {
             self.spinValue = spinValue
         }
@@ -548,7 +509,7 @@ struct Packet: ~Copyable {
     // During shortheader processing, keyState will change from .phase0 to phase1
     // Note: keystate is part of the protected region of the header so cannot be
     // determined during initial deserialization when a Packet is initialized
-    mutating func updateKeyState(to newState: PacketKeyState) throws(QUICError) {
+    package mutating func updateKeyState(to newState: PacketKeyState) throws(QUICError) {
         if longHeader {
             throw QUICError.packet(QUICPacketError.longheaderKeyStateUpdate)
         }

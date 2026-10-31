@@ -402,6 +402,12 @@ package struct QUICConnectionIDList: Sequence, IteratorProtocol {
     }
 }
 
+@available(Network 0.1.0, *)
+extension QUICConnectionID {
+    // number of bytes required to represent a Connection ID length on the wire
+    package static let headerCIDLength = 1
+}
+
 // In QUIC, connection IDs are always serialized with a prefixed 8 bit length.
 @available(Network 0.1.0, *)
 extension Serializer {

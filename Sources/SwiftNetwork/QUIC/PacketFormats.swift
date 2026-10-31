@@ -35,12 +35,6 @@ private struct PacketFormatConstants {
 }
 
 @available(Network 0.1.0, *)
-extension QUICConnectionID {
-    // number of bytes required to represent a Connection ID length on the wire
-    static let headerCIDLength = 1
-}
-
-@available(Network 0.1.0, *)
 private func validateSerializationResult(_ result: SerializationResult) throws(QUICError) {
     guard result.isValid else {
         throw QUICError.packetFormats(QUICPacketFormatsError.serializationBufferTooSmall)
