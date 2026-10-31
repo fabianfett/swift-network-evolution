@@ -12,45 +12,43 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials) @_spi(ProtocolProvider) import QUICStateMachine
-
 #if !NETWORK_NO_SWIFT_QUIC
 
 #if SignpostOutput && canImport(os)
 
-internal import os
+package import os
 
 @available(Network 0.1.0, *)
-struct QUICSignpost {
-    typealias IntervalState = OSSignpostIntervalState
+package struct QUICSignpost {
+    package typealias IntervalState = OSSignpostIntervalState
     private static let signposter = OSSignposter(logger: Logger.proto)
 
-    static func makeSignpostID() -> OSSignpostID {
+    package static func makeSignpostID() -> OSSignpostID {
         signposter.makeSignpostID()
     }
 
-    static func disconnect(id: OSSignpostID) {
+    package static func disconnect(id: OSSignpostID) {
         signposter.emitEvent("disconnect", id: id)
     }
 
-    static func outbound(id: OSSignpostID, length: Int) {
+    package static func outbound(id: OSSignpostID, length: Int) {
         signposter.emitEvent("outboundPacket", id: id, "\(length) bytes")
     }
 
     // Crypto signposts.
-    static func sealBegin(keyState: String, packetNumber: PacketNumber) -> IntervalState {
+    package static func sealBegin(keyState: String, packetNumber: PacketNumber) -> IntervalState {
         signposter.beginInterval("sealPacket", "\(keyState) #\(packetNumber)")
     }
 
-    static func sealEnd(_ intervalState: IntervalState) {
+    package static func sealEnd(_ intervalState: IntervalState) {
         signposter.endInterval("sealPacket", intervalState)
     }
 
-    static func openBegin(keyState: String, packetNumber: PacketNumber) -> IntervalState {
+    package static func openBegin(keyState: String, packetNumber: PacketNumber) -> IntervalState {
         signposter.beginInterval("openPacket", "\(keyState) #\(packetNumber)")
     }
 
-    static func openEnd(_ intervalState: IntervalState) {
+    package static func openEnd(_ intervalState: IntervalState) {
         signposter.endInterval("openPacket", intervalState)
     }
 }
@@ -58,16 +56,16 @@ struct QUICSignpost {
 // Signposts are not enabled unless the `SignpostOutput` package trait is
 // enabled and the target platform supports Apple's OS signposting APIs.
 @available(Network 0.1.0, *)
-struct QUICSignpost {
-    typealias IntervalState = Int
-    static func makeSignpostID() -> Int { 0 }
+package struct QUICSignpost {
+    package typealias IntervalState = Int
+    package static func makeSignpostID() -> Int { 0 }
 
-    static func disconnect(id: Int) {}
-    static func outbound(id: Int, length: Int) {}
-    static func sealBegin(keyState: String, packetNumber: PacketNumber) -> IntervalState { 0 }
-    static func sealEnd(_ intervalState: IntervalState) {}
-    static func openBegin(keyState: String, packetNumber: PacketNumber) -> IntervalState { 0 }
-    static func openEnd(_ intervalState: IntervalState) {}
+    package static func disconnect(id: Int) {}
+    package static func outbound(id: Int, length: Int) {}
+    package static func sealBegin(keyState: String, packetNumber: PacketNumber) -> IntervalState { 0 }
+    package static func sealEnd(_ intervalState: IntervalState) {}
+    package static func openBegin(keyState: String, packetNumber: PacketNumber) -> IntervalState { 0 }
+    package static func openEnd(_ intervalState: IntervalState) {}
 }
 #endif
 #endif
