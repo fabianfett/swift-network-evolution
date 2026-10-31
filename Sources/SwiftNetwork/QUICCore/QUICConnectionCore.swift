@@ -1217,8 +1217,6 @@ extension QUICConnectionCore {
 }
 #endif
 
-#endif
-
 // MARK: - Handshake state for drivers
 
 @available(Network 0.1.0, *)
@@ -1315,3 +1313,5 @@ extension QUICConnectionCore {
         return self.paths[index].hasProbingFramesToSend
     }
 }
+
+#endif
