@@ -12,8 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials) @_spi(ProtocolProvider) import QUICStateMachine
-
 #if !NETWORK_NO_SWIFT_QUIC
 #if IMPORT_CRYPTO || IMPORT_SWIFTTLS
 
@@ -35,12 +33,12 @@ internal import SwiftSystem
 #endif
 
 #if canImport(CryptoKit)
-internal import CryptoKit
+package import CryptoKit
 // Availability due to `CryptoKit`'s `SymmetricKey`
 @available(macOS 10.15, iOS 13, tvOS 13, watchOS 6, *)
-typealias SymmetricKey = CryptoKit.SymmetricKey
+package typealias SymmetricKey = CryptoKit.SymmetricKey
 #elseif canImport(Crypto)
-@preconcurrency internal import Crypto
+@preconcurrency package import Crypto
 #endif
 
 #if canImport(CryptoExtras)
@@ -87,13 +85,13 @@ extension ProtectorIV {
 }
 
 @available(Network 0.1.0, *)
-enum TLSEncryptionLevel: CaseIterable {
+package enum TLSEncryptionLevel: CaseIterable {
     case initial
     case earlyData
     case handshake
     case application
 
-    init(_ level: SwiftTLSOptions.EncryptionLevel) {
+    package init(_ level: SwiftTLSOptions.EncryptionLevel) {
         switch level {
         case .initial:
             self = .initial
@@ -120,12 +118,12 @@ enum TLSEncryptionLevel: CaseIterable {
     }
 }
 
-enum TLSCipherSuite: CaseIterable {
+package enum TLSCipherSuite: CaseIterable {
     case aesGCM128SHA256
     case aesGCM256SHA384
     case chacha20Poly1350SHA256
 
-    init?(sslCipherSuite: Int) {
+    package init?(sslCipherSuite: Int) {
         switch sslCipherSuite {
         case 0x1301:
             self = .aesGCM128SHA256
@@ -157,7 +155,9 @@ enum TLSCipherSuite: CaseIterable {
 ///
 /// Creating a cryptor costs several allocations, which `CCCrypt` would pay on every packet. ECB carries no state from
 /// one block to the next, so a single cryptor can encrypt every sample its key protects.
-struct HeaderProtectionCryptor: ~Copyable {
+///
+/// `package` for the metadata, which SwiftNetwork's optimized builds use to destroy a `Protector`.
+package struct HeaderProtectionCryptor: ~Copyable {
     private let cryptor: CCCryptorRef?
 
     /// Creates a cryptor for `key`, or one that fails every operation when `key` is `nil` or unusable.
@@ -210,8 +210,9 @@ struct HeaderProtectionCryptor: ~Copyable {
 }
 #endif
 
+// `package` for the metadata, which SwiftNetwork's optimized builds use to destroy a `Protector`.
 @available(Network 0.1.0, *)
-struct SecFramerKeys: ~Copyable {
+package struct SecFramerKeys: ~Copyable {
     enum KeyType: Equatable {
         case aesGCM
         case chaChaPoly
@@ -669,8 +670,8 @@ struct SecFramerChaChaPoly: ~Copyable, SecFramerProtocol {
 #endif
 
 @available(Network 0.1.0, *)
-struct Protector: ~Copyable, PrefixedLoggable {
-    var log: LogPrefixer
+package struct Protector: ~Copyable, PrefixedLoggable {
+    package var log: LogPrefixer
 
     static let clientInitialLabel = "client in"
     static let serverInitialLabel = "server in"
@@ -722,7 +723,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
         count: PacketNumberSpace.allCases.count
     )
 
-    init(isClient: Bool, destinationCID: QUICConnectionID, logPrefixer: LogPrefixer) {
+    package init(isClient: Bool, destinationCID: QUICConnectionID, logPrefixer: LogPrefixer) {
         self.isClient = isClient
         self.log = logPrefixer
         // N.B. right now the Protector only supports AESGCM
@@ -802,7 +803,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
         }
     }
 
-    mutating func deriveInitialSecrets(destinationCID: QUICConnectionID) {
+    package mutating func deriveInitialSecrets(destinationCID: QUICConnectionID) {
 
         // QUIC initial packet uses AES-128 SHA256 GCM.
         let inputKeyMaterial = SymmetricKey(data: destinationCID.connectionID)
@@ -1020,7 +1021,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
         }
     }
 
-    mutating func seal(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
+    package mutating func seal(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
         let signpostInterval = QUICSignpost.sealBegin(
             keyState: packet.keyState!.description,
             packetNumber: packet.number
@@ -1086,7 +1087,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
         }
     }
 
-    func openHeader(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
+    package func openHeader(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
         do throws(QUICError) {
             guard let keyStateIndex: Int = packet.keyState?.rawValue else {
                 throw QUICError.protector(SecFramerError.noFramerFound)
@@ -1124,7 +1125,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
         }
     }
 
-    func open(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
+    package func open(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
         let signpostInterval = QUICSignpost.openBegin(
             keyState: packet.keyState!.description,
             packetNumber: packet.number
@@ -1136,7 +1137,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
         QUICSignpost.openEnd(signpostInterval)
     }
 
-    mutating func keyUpdate(
+    package mutating func keyUpdate(
         for encryptionLevel: TLSEncryptionLevel,
         cipherSuite: TLSCipherSuite,
         secret: SymmetricKey,
@@ -1326,7 +1327,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
         }
     }
 
-    mutating func trafficUpdate(previousKeyState: PacketKeyState) {
+    package mutating func trafficUpdate(previousKeyState: PacketKeyState) {
         #if Fuzzing
         // A fuzzer flips the key phase at will; null keys stay null, and there are no write keys.
         if keyType(keys: readFramer[previousKeyState.rawValue]) == .null {
@@ -1345,7 +1346,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
     /// key update, with the next generation of read keys. They are derived on first use and
     /// installed by ``commitKeyUpdate(currentKeyState:)`` only once a packet opened with them;
     /// a packet that doesn't open changes nothing.
-    mutating func openWithNextReadKeys(
+    package mutating func openWithNextReadKeys(
         _ packet: inout Packet,
         buffer: inout MutableSpan<UInt8>,
         currentKeyState: PacketKeyState
@@ -1370,7 +1371,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
     /// Follows the peer's key update, after a packet opened with
     /// ``openWithNextReadKeys(_:buffer:currentKeyState:)``: its read keys replace those of the
     /// other key phase, and the write keys move to the next generation as well.
-    mutating func commitKeyUpdate(currentKeyState: PacketKeyState) {
+    package mutating func commitKeyUpdate(currentKeyState: PacketKeyState) {
         guard self.hasNextReadKeys else { return }
         let nextKeyState: PacketKeyState = currentKeyState == .phase0 ? .phase1 : .phase0
         readFramer.swapAt(Self.nextReadKeysSlot, nextKeyState.rawValue)
@@ -1385,7 +1386,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
     }
 
     @inline(always)
-    func getPacketNumber(
+    package func getPacketNumber(
         for packetNumberSpace: PacketNumberSpace
     ) -> PacketNumber {
         /*
@@ -1409,7 +1410,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
     // missing keys. Only usable by fuzz targets; never available in
     // production builds. Only the read side is installed since fuzzing only
     // exercises the receive path.
-    mutating func installNullProtector(for keyState: PacketKeyState) {
+    package mutating func installNullProtector(for keyState: PacketKeyState) {
         readFramer[keyState.rawValue] = SecFramerNull.createKeyStorage(
             key: SymmetricKey(data: []),
             iv: ProtectorIV(repeating: 0),
@@ -1419,7 +1420,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
     }
     #endif
 
-    mutating func drop(keyState: PacketKeyState) {
+    package mutating func drop(keyState: PacketKeyState) {
         log.info("Dropping keys for state: \(keyState.description)")
         let readType: SecFramerKeys.KeyType = keyType(keys: readFramer[keyState.rawValue])
         let writeType: SecFramerKeys.KeyType = keyType(keys: writeFramer[keyState.rawValue])
@@ -1428,12 +1429,12 @@ struct Protector: ~Copyable, PrefixedLoggable {
     }
 
     @inline(always)
-    func sealKeyReady(for keyState: PacketKeyState) -> Bool {
+    package func sealKeyReady(for keyState: PacketKeyState) -> Bool {
         !keysReadyInner(keys: writeFramer[keyState.rawValue])
     }
 
     @inline(always)
-    func openKeyReady(for keyState: PacketKeyState) -> Bool {
+    package func openKeyReady(for keyState: PacketKeyState) -> Bool {
         !keysReadyInner(keys: readFramer[keyState.rawValue])
     }
 
@@ -1449,12 +1450,12 @@ struct Protector: ~Copyable, PrefixedLoggable {
     }
 
     /// Whether the keys of `keyState` are ChaCha20-Poly1305 rather than AES-GCM.
-    func usesChaChaPoly(for keyState: PacketKeyState) -> Bool {
+    package func usesChaChaPoly(for keyState: PacketKeyState) -> Bool {
         keyType(keys: writeFramer[keyState.rawValue]) == .chaChaPoly
     }
 
     @inline(always)
-    func getTagSize(for keyState: PacketKeyState?) -> UInt8 {
+    package func getTagSize(for keyState: PacketKeyState?) -> UInt8 {
         #if Fuzzing
         if let keyState, readFramer[keyState.rawValue].type == .null {
             return 0
@@ -1463,7 +1464,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
         return 16
     }
 
-    static func openRetry(retryPseudo: RawSpan, retryTag: RawSpan) throws(QUICError) {
+    package static func openRetry(retryPseudo: RawSpan, retryTag: RawSpan) throws(QUICError) {
         precondition(retryTag.byteCount == 16)
         do {
             var ciphertext = MutableRawSpan()
@@ -1481,7 +1482,7 @@ struct Protector: ~Copyable, PrefixedLoggable {
         }
     }
 
-    static func sealRetry(_ retryPseudo: RawSpan) throws(QUICError) -> [UInt8] {
+    package static func sealRetry(_ retryPseudo: RawSpan) throws(QUICError) -> [UInt8] {
         var tag = [UInt8](repeating: 0, count: 16)
         var tagSpan = tag.mutableSpan
         try tagSpan.withUnsafeMutableBytes { (tagBuffer) throws(QUICError) in
@@ -1510,12 +1511,12 @@ struct Protector: ~Copyable, PrefixedLoggable {
 
 // Stub implementation
 @available(Network 0.1.0, *)
-struct Protector: ~Copyable, PrefixedLoggable {
-    var log: LogPrefixer
+package struct Protector: ~Copyable, PrefixedLoggable {
+    package var log: LogPrefixer
     private let isClient: Bool
     private var sequenceNumber: [PacketNumberSpace: Int64] = [:]
 
-    init(isClient: Bool, destinationCID: QUICConnectionID, logPrefixer: LogPrefixer) {
+    package init(isClient: Bool, destinationCID: QUICConnectionID, logPrefixer: LogPrefixer) {
         self.isClient = isClient
         self.log = logPrefixer
         for space in PacketNumberSpace.allCases {
@@ -1523,61 +1524,61 @@ struct Protector: ~Copyable, PrefixedLoggable {
         }
     }
 
-    func getPacketNumber(
+    package func getPacketNumber(
         for packetNumberSpace: PacketNumberSpace
     ) -> PacketNumber {
         PacketNumber(sequenceNumber[packetNumberSpace]!)
     }
 
-    func getTagSize(for keyState: PacketKeyState?) -> UInt8 {
+    package func getTagSize(for keyState: PacketKeyState?) -> UInt8 {
         16
     }
 
-    func sealKeyReady(for keyState: PacketKeyState) -> Bool {
+    package func sealKeyReady(for keyState: PacketKeyState) -> Bool {
         true
     }
 
-    func seal(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
+    package func seal(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
     }
 
-    func deriveInitialSecrets(destinationCID: QUICConnectionID) {
+    package func deriveInitialSecrets(destinationCID: QUICConnectionID) {
     }
 
-    func openKeyReady(for keyState: PacketKeyState) -> Bool {
+    package func openKeyReady(for keyState: PacketKeyState) -> Bool {
         true
     }
 
-    func openHeader(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
+    package func openHeader(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
     }
 
-    func trafficUpdate(previousKeyState: PacketKeyState) {
+    package func trafficUpdate(previousKeyState: PacketKeyState) {
     }
 
-    func openWithNextReadKeys(
+    package func openWithNextReadKeys(
         _ packet: inout Packet,
         buffer: inout MutableSpan<UInt8>,
         currentKeyState: PacketKeyState
     ) throws(QUICError) {
     }
 
-    func usesChaChaPoly(for keyState: PacketKeyState) -> Bool {
+    package func usesChaChaPoly(for keyState: PacketKeyState) -> Bool {
         false
     }
 
-    func commitKeyUpdate(currentKeyState: PacketKeyState) {
+    package func commitKeyUpdate(currentKeyState: PacketKeyState) {
     }
 
-    func open(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
+    package func open(_ packet: inout Packet, buffer: inout MutableSpan<UInt8>) throws(QUICError) {
     }
 
-    func drop(keyState: PacketKeyState) {
+    package func drop(keyState: PacketKeyState) {
     }
 
-    static func sealRetry(_ retryPseudo: RawSpan) throws(QUICError) -> [UInt8] {
+    package static func sealRetry(_ retryPseudo: RawSpan) throws(QUICError) -> [UInt8] {
         []
     }
 
-    static func openRetry(retryPseudo: RawSpan, retryTag: RawSpan) throws(QUICError) {
+    package static func openRetry(retryPseudo: RawSpan, retryTag: RawSpan) throws(QUICError) {
     }
 
     func keysReady(for keyState: PacketKeyState) -> Bool {

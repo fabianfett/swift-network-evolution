@@ -192,7 +192,7 @@ let package = Package(
         ),
         .testTarget(
             name: "QUICTests",
-            dependencies: ["SwiftNetwork", "SwiftNetworkTestHarness", "SwiftNetworkTestSupport"],
+            dependencies: ["QUICStateMachine", "SwiftNetwork", "SwiftNetworkTestHarness", "SwiftNetworkTestSupport"],
             swiftSettings: availabilityMacros + settings,
             linkerSettings: [.unsafeFlags(swiftFuzzFlags, fuzzBuildCondition)]
         ),

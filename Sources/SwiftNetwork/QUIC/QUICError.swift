@@ -250,7 +250,3 @@ extension NetworkError {
         self.init(quicTransportError: error)
     }
 }
-
-#if os(Linux) || os(Android)
-typealias CryptoKitMetaError = any Error
-#endif

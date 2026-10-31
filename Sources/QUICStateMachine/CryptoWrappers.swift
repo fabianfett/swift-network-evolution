@@ -12,8 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials) @_spi(ProtocolProvider) import QUICStateMachine
-
 // Wrappers over older Crypto functions when span-based APIs are not available.
 // This path exists for compatibility, but is significantly less efficient.
 
@@ -21,6 +19,10 @@
 internal import CryptoKit
 #elseif canImport(Crypto)
 @preconcurrency internal import Crypto
+#endif
+
+#if os(Linux) || os(Android)
+typealias CryptoKitMetaError = any Error
 #endif
 
 // Every entry point here seals or opens `message` where it lies. `sealInPlace` and `openInPlace` take CryptoKit's
