@@ -20,6 +20,14 @@
 internal import DequeModule
 #endif
 
+#if IMPORT_SWIFTTLS && canImport(SwiftTLS)
+#if EXPORT_SWIFTTLS
+@_spi(SwiftTLSOptions) @_spi(SwiftTLSProtocol) import SwiftTLS
+#else
+@_spi(SwiftTLSOptions) @_spi(SwiftTLSProtocol) @_weakLinked internal import SwiftTLS
+#endif
+#endif
+
 /// One QUIC connection as a state machine.
 ///
 /// It performs no I/O and schedules nothing. The owner feeds it datagrams and timeouts, pulls the
@@ -29,7 +37,16 @@ internal import DequeModule
 @available(Network 0.1.0, *)
 public struct QUICConnectionCore: ~Copyable {
     public struct Configuration {
-        public var tlsOptions: SwiftTLSProtocol.Options
+        /// The TLS options of the handshake. The core sets their `quicTransportParameters` to its
+        /// own transport parameters; a client that enables early data reports the server's for a
+        /// later resumption with ``Event/transportParametersForResumption(_:)``.
+        ///
+        /// Unlike SwiftNetwork's TLS protocol options, `SwiftTLSOptions()` negotiates secp384r1
+        /// rather than x25519 by default.
+        public var tls: SwiftTLSOptions
+        /// The server's transport parameters that a client remembered with the session it resumes.
+        /// They apply to its 0-RTT data (RFC 9000 Section 7.4.1).
+        public var resumedTransportParameters: [UInt8]?
         public var initialMaxData: UInt64 = 1 << 20
         public var initialMaxStreamDataBidirectionalLocal: UInt64 = 256 * 1024
         public var initialMaxStreamDataBidirectionalRemote: UInt64 = 256 * 1024
@@ -127,8 +144,9 @@ public struct QUICConnectionCore: ~Copyable {
         var ignoresPeerTransportParametersForTesting = false
         #endif
 
-        public init(tlsOptions: SwiftTLSProtocol.Options) {
-            self.tlsOptions = tlsOptions
+        public init(tls: SwiftTLSOptions, resumedTransportParameters: [UInt8]? = nil) {
+            self.tls = tls
+            self.resumedTransportParameters = resumedTransportParameters
         }
     }
 
@@ -486,10 +504,14 @@ public struct QUICConnectionCore: ~Copyable {
         self.spinValue = configuration.spinValue
         self.idleDeadline = self.restartedIdleDeadline(now: now)
 
-        var tlsOptions = configuration.tlsOptions
-        tlsOptions.quicTransportParameters = (try? self.localTransportParameters.serialize()) ?? []
+        var tls = configuration.tls
+        tls.quicTransportParameters = (try? self.localTransportParameters.serialize()) ?? []
         var outputs: [CoreHandshake.Output] = []
-        self.handshake.start(tlsOptions: tlsOptions, outputs: &outputs)
+        self.handshake.start(
+            tls: tls,
+            resumedTransportParameters: configuration.resumedTransportParameters,
+            outputs: &outputs
+        )
         self.apply(outputs, now: now)
     }
 

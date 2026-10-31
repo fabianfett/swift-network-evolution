@@ -1270,7 +1270,7 @@ extension QUICConnectionCore {
         self.peerTransportParameters = parameters
         if fromEarlyData {
             self.rememberEarlyDataTransportParameters(parameters)
-        } else if !self.isServer && self.configuration.tlsOptions.enableEarlyData {
+        } else if !self.isServer && self.configuration.tls.enableEarlyData {
             self.events.append(.transportParametersForResumption(bytes))
         }
         if !self.isServer, !fromEarlyData, let token = parameters[.statelessResetToken]?.statelessResetToken {

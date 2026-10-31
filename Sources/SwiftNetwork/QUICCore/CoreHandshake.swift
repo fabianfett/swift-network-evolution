@@ -75,11 +75,12 @@ struct CoreHandshake: ~Copyable {
         #endif
     }
 
-    /// Starts the handshake. A client queues its ClientHello.
-    mutating func start(tlsOptions: SwiftTLSProtocol.Options, outputs: inout [Output]) {
+    /// Starts the handshake. A client queues its ClientHello; one that resumes a session with
+    /// early data reports `resumedTransportParameters` as the server's.
+    mutating func start(tls: SwiftTLSOptions, resumedTransportParameters: [UInt8]?, outputs: inout [Output]) {
         guard let handshaker else { return }
         do {
-            let bytes = try handshaker.setupHandshake(options: tlsOptions.tlsOptions)
+            let bytes = try handshaker.setupHandshake(options: tls)
             if self.isServer {
                 guard bytes == nil else {
                     self.fail(EINVAL, outputs: &outputs)
@@ -100,7 +101,7 @@ struct CoreHandshake: ~Copyable {
         // Early data keys and the resumed transport parameters are available right away.
         if handshaker.writeEncryptionLevel != .initial {
             if handshaker.writeEncryptionLevel == .earlyData,
-                let earlyDataTransportParameters = tlsOptions.resumedQUICTransportParameters
+                let earlyDataTransportParameters = resumedTransportParameters
             {
                 outputs.append(.peerTransportParameters(earlyDataTransportParameters, earlyData: true))
             }
