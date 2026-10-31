@@ -12,8 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials) @_spi(ProtocolProvider) import QUICStateMachine
-
 #if !NETWORK_NO_SWIFT_QUIC
 
 #if canImport(Glibc)
@@ -30,7 +28,7 @@ internal import os
 #endif
 
 @available(Network 0.1.0, *)
-enum QUICStatistic: Int, CaseIterable {
+package enum QUICStatistic: Int, CaseIterable {
     case connectionAttempts
     case connectionsEstablished
     case keepAliveFramesSent
@@ -152,11 +150,11 @@ enum QUICStatistic: Int, CaseIterable {
 
 // Availability due to Swift's inline array type (`[96 of Int]`)
 @available(anyAppleOS 26, *)
-struct Statistics: ~Copyable {
+package struct Statistics: ~Copyable {
 
     private var statisticsArray: [98 of Int]
 
-    init() {
+    package init() {
         statisticsArray = .init(repeating: 0)
         precondition(
             statisticsArray.count == QUICStatistic.allCases.count,
@@ -164,7 +162,7 @@ struct Statistics: ~Copyable {
         )
     }
 
-    subscript(statistic: QUICStatistic) -> Int {
+    package subscript(statistic: QUICStatistic) -> Int {
         get {
             statisticsArray[statistic.rawValue]
         }
@@ -175,12 +173,12 @@ struct Statistics: ~Copyable {
 
     @inline(always)
     @inlinable
-    mutating func increment(_ key: QUICStatistic, by value: Int = 1) {
+    package mutating func increment(_ key: QUICStatistic, by value: Int = 1) {
         statisticsArray[key.rawValue] &+= value
     }
 
     /// Takes the values of `statistics` from `other`.
-    mutating func copy(_ statistics: [QUICStatistic], from other: borrowing Statistics) {
+    package mutating func copy(_ statistics: [QUICStatistic], from other: borrowing Statistics) {
         // Through spans: subscripting `other.statisticsArray` copied the whole inline array, 784
         // bytes, for every statistic.
         let source = other.statisticsArray.span
@@ -190,7 +188,7 @@ struct Statistics: ~Copyable {
         }
     }
 
-    var connectionStatistics: [QUICStatistic: Int] {
+    package var connectionStatistics: [QUICStatistic: Int] {
         var dict: [QUICStatistic: Int] = [:]
         for key in QUICStatistic.allCases {
             dict[key] = statisticsArray[key.rawValue]
