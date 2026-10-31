@@ -513,8 +513,8 @@ public struct QUICConnectionCore: ~Copyable {
         self.apply(outputs, now: now)
     }
 
-    /// The transport parameters this endpoint sends in its handshake.
-    package var localTransportParameters: TransportParameters {
+    /// The transport parameters this endpoint sends in its handshake, for example for qlog.
+    public var localTransportParameters: TransportParameters {
         var parameters = TransportParameters(logPrefixer: self.log)
         if self.isServer {
             parameters.append(.originalDCID(connectionID: self.originalDestinationConnectionID))

@@ -22,6 +22,10 @@ import XCTest
 @_spi(Essentials) @_spi(ProtocolProvider) @testable import Network
 #endif
 
+#if canImport(QUICStateMachine)
+@testable import QUICStateMachine
+#endif
+
 #if canImport(SwiftNetworkTestHarness)
 @_spi(TestHarness) @_spi(Essentials) @_spi(ProtocolProvider) import SwiftNetworkTestHarness
 #endif
@@ -32,10 +36,10 @@ let qlogTestsLogPrefixer = LogPrefixer("[QLogTests]")
 
 @available(Network 0.1.0, *)
 final class QLogTests: XCTestCase {
-    var qlog: QLog = QLog(context: NetworkContext(identifier: "QLogTests"))
+    var qlog: QLog = QLog(startTime: .zero)
 
     override func setUp() {
-        qlog = QLog(context: NetworkContext(identifier: "QLogTests"))
+        qlog = QLog(startTime: .zero)
     }
 
     func assertStringJSONContent(

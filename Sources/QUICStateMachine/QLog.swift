@@ -12,8 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials) @_spi(ProtocolProvider) import QUICStateMachine
-
 #if !NETWORK_NO_SWIFT_QUIC
 #if !NETWORK_STANDALONE && canImport(Foundation)
 // Needed for writing the qlog file
@@ -52,12 +50,16 @@ public struct QLogConfiguration: CustomStringConvertible, Sendable {
     }
 }
 
-enum QLogFlowType: String {
+/// The endpoint whose view a qlog trace records, its `vantage_point`.
+@_spi(ProtocolProvider)
+public enum QLogFlowType: String {
     case client
     case server
 }
 
-enum QLogOwner: String {
+/// The endpoint that sent the transport parameters a qlog `PARAMETERS_SET` event records.
+@_spi(ProtocolProvider)
+public enum QLogOwner: String {
     case local
     case remote
 }
@@ -302,18 +304,37 @@ enum PacketType: String {
     }
 }
 
+/// Collects the qlog events of one connection and writes them as a qlog (draft-01) JSON file.
+///
+/// A driver of ``QUICConnectionCore`` creates one per connection when it starts, sets
+/// ``QUICConnectionCore/Configuration/recordsPacketEvents``, records the transport parameters
+/// both endpoints send and the core's packet events, and writes the file once the connection is
+/// gone:
+///
+/// ```swift
+/// let qlog = QLog(configuration: configuration, startTime: now)
+/// qlog.parametersSet(owner: .local, transportParameters: core.localTransportParameters, timestamp: now)
+/// while let event = core.nextPacketEvent() {
+///     qlog.packetEvent(event)
+/// }
+/// qlog.writeFile(flowType: .server, connectionName: "C1")
+/// ```
+///
+/// Only exists with the `QlogOutput` trait; without it `QLog` has no members.
+@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
-final class QLog {
+public final class QLog {
     private var eventsList: [Event]
     private var topLevelObject: [String: Any]
-    private let context: NetworkContext
     private let startTime: NetworkClock.Instant
-    var configuration: QLogConfiguration?
+    /// Where ``writeFile(flowType:connectionName:)`` writes, and the title of the file.
+    public let configuration: QLogConfiguration?
 
-    public init(configuration: QLogConfiguration? = nil, context: NetworkContext) {
+    /// Creates the qlog of a connection that starts at `startTime`. Event times are relative to
+    /// it.
+    public init(configuration: QLogConfiguration? = nil, startTime: NetworkClock.Instant) {
         self.configuration = configuration
-        self.context = context
-        self.startTime = context.now
+        self.startTime = startTime
         self.eventsList = []
         self.topLevelObject = [:]
         self.topLevelObject["qlog_version"] = "draft-01"
@@ -340,8 +361,9 @@ final class QLog {
         }
     }
 
-    /// Logs a packet `QUICConnectionCore` sent, received or declared lost.
-    func packetEvent(_ packetEvent: QUICConnectionCore.PacketEvent) {
+    /// Records a packet ``QUICConnectionCore`` sent, received or declared lost, as a
+    /// `PACKET_SENT`, `PACKET_RECEIVED` or `PACKET_LOST` event.
+    public func packetEvent(_ packetEvent: QUICConnectionCore.PacketEvent) {
         let timestamp = self.calculateTimestamp(packetEvent.time)
         let header = PacketHeader(packetNumber: packetEvent.packetNumber, size: packetEvent.size)
         let packetType = PacketType(packetEvent.packetType)
@@ -374,7 +396,7 @@ final class QLog {
         }
     }
 
-    public func parametersSet(
+    func parametersSet(
         owner: QLogOwner?,
         resumptionAllowed: Bool?,
         earlyDataEnabled: Bool?,
@@ -423,6 +445,9 @@ final class QLog {
         eventsList.append(event)
     }
 
+    /// Records the transport parameters an endpoint sent as a `PARAMETERS_SET` event: the
+    /// local ones (``QUICConnectionCore/localTransportParameters``) when the connection starts,
+    /// the peer's (``QUICConnectionCore/peerTransportParameters``) once it is connected.
     public func parametersSet(
         owner: QLogOwner?,
         transportParameters: TransportParameters,
@@ -469,7 +494,7 @@ final class QLog {
         )
     }
 
-    public func setTopLevelObjectEntry(_ key: String, to value: String) {
+    func setTopLevelObjectEntry(_ key: String, to value: String) {
         self.topLevelObject[key] = value
     }
 
@@ -509,7 +534,7 @@ final class QLog {
 
     // This is used with unit tests, therefore it needs to operate the same as dumpJSONToFile().
     // Therefore we use the common dumpData(forFlowType:) for both routines.
-    public func dumpJSONString(forFlowType flowType: QLogFlowType?) -> String? {
+    func dumpJSONString(forFlowType flowType: QLogFlowType?) -> String? {
         guard let jsonData = dumpData(forFlowType: flowType) else {
             return nil
         }
@@ -517,18 +542,51 @@ final class QLog {
         return jsonString
     }
 
-    public func dumpJSONToFile(
+    @discardableResult
+    func dumpJSONToFile(
         atPath filename: String,
         forFlowType flowType: QLogFlowType?
-    ) {
+    ) -> Bool {
         guard let jsonData = dumpData(forFlowType: flowType) else {
-            return
+            return false
         }
-        let _ = FileManager.default.createFile(atPath: filename, contents: jsonData)
+        return FileManager.default.createFile(atPath: filename, contents: jsonData)
+    }
+
+    /// Writes the events recorded so far to
+    /// `<logPath>/qlog_<client|server>[_<logTitle>]_<connectionName>.qlog` and forgets them.
+    ///
+    /// - Parameters:
+    ///   - flowType: The endpoint whose view the qlog records.
+    ///   - connectionName: Tells the connections of one directory apart, for example `C1`.
+    /// - Returns: The path of the file, or `nil` if there is no ``configuration`` or the file
+    ///   couldn't be written.
+    @discardableResult
+    public func writeFile(flowType: QLogFlowType, connectionName: String) -> String? {
+        guard let configuration = self.configuration else {
+            return nil
+        }
+        let title = configuration.logTitle ?? ""
+        var filename = "qlog_\(flowType.rawValue)_\(connectionName).qlog"
+        if title != "" {
+            filename = "qlog_\(flowType.rawValue)_\(title)_\(connectionName).qlog"
+        }
+        let path: String
+        if configuration.logPath.hasSuffix("/") {
+            path = configuration.logPath + filename
+        } else {
+            path = configuration.logPath + "/\(filename)"
+        }
+        guard self.dumpJSONToFile(atPath: path, forFlowType: flowType) else {
+            return nil
+        }
+        return path
     }
 }
 #else
-final class QLog {}
+@_spi(ProtocolProvider)
+@available(Network 0.1.0, *)
+public final class QLog {}
 
 #endif  // !NETWORK_EMBEDDED
 #endif

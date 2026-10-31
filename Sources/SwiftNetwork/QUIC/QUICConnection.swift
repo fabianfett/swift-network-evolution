@@ -502,7 +502,7 @@ public final class QUICConnection: ManyToManyApplicationStreamProtocol,
         }
         // Only setup qlog if the directory is set
         if let qlogConfiguration {
-            self.qLog = QLog(configuration: qlogConfiguration, context: context)
+            self.qLog = QLog(configuration: qlogConfiguration, startTime: context.now)
             log.info("QLog setup with configuration: \(qlogConfiguration)")
         }
         #endif
@@ -1035,32 +1035,14 @@ public final class QUICConnection: ManyToManyApplicationStreamProtocol,
 
     func writeQLog(in eventContext: inout NetworkContext.EventContext) {
         #if QlogOutput
-        if let qLog {
-            guard let configuration = qLog.configuration
-            else {
-                return
-            }
+        if let qLog, qLog.configuration != nil {
             eventContext.async {
-                var flowType: QLogFlowType = .client
-                var applicationType = "client"
-                if self.isServer {
-                    flowType = .server
-                    applicationType = "server"
-                }
-                let title = configuration.logTitle ?? ""
-                let connectionID = "C\(self.logIDNumber)"
-                var filename = "qlog_\(applicationType)_\(connectionID).qlog"
-                if title != "" {
-                    filename = "qlog_\(applicationType)_\(title)_\(connectionID).qlog"
-                }
-                var finalPath: String
-                if configuration.logPath.hasSuffix("/") {
-                    finalPath = configuration.logPath + filename
+                let flowType: QLogFlowType = self.isServer ? .server : .client
+                if let path = qLog.writeFile(flowType: flowType, connectionName: "C\(self.logIDNumber)") {
+                    self.log.info("Wrote qlog file to: \(path)")
                 } else {
-                    finalPath = configuration.logPath + "/\(filename)"
+                    self.log.error("Failed to write the qlog file")
                 }
-                qLog.dumpJSONToFile(atPath: finalPath, forFlowType: flowType)
-                self.log.info("Wrote qlog file to: \(finalPath)")
             }
         }
         #endif
