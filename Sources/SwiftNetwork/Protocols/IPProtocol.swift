@@ -89,31 +89,8 @@ public struct IPProtocol: NetworkProtocol {
         case stable = 2
     }
 
-    public enum ECN: UInt8 {
-        /// Non-ECN-capable transport.
-        case nonECT = 0
-        /// ECN-capable transport (0).
-        case ect0 = 1
-        /// ECN-capable transport (1).
-        case ect1 = 2
-        /// Congestion experienced.
-        case ce = 3
-
-        init(_ rawValue: UInt8) {
-            switch rawValue {
-            case 0:
-                self = .nonECT
-            case 1:
-                self = .ect0
-            case 2:
-                self = .ect1
-            case 3:
-                self = .ce
-            default:
-                self = .nonECT
-            }
-        }
-    }
+    /// The Explicit Congestion Notification codepoint of an IP packet.
+    public typealias ECN = ECNCodepoint
 
     public struct IPOptions: PerProtocolOptions, Sendable {
         var version: Version = .any

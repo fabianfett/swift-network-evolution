@@ -28,7 +28,7 @@ struct CoreECNCounts: Equatable {
         self.ect0 == 0 && self.ect1 == 0 && self.ce == 0
     }
 
-    mutating func count(_ codepoint: IPProtocol.ECN) {
+    mutating func count(_ codepoint: ECNCodepoint) {
         switch codepoint {
         case .ect0: self.ect0 &+= 1
         case .ect1: self.ect1 &+= 1
@@ -93,7 +93,7 @@ struct CoreECNValidator {
     }
 
     /// The codepoint of ECN-capable packets.
-    var codepoint: IPProtocol.ECN {
+    var codepoint: ECNCodepoint {
         self.useECT1 ? .ect1 : .ect0
     }
 
@@ -105,7 +105,7 @@ struct CoreECNValidator {
     /// The codepoint of a datagram with `ackElicitingPackets` ack-eliciting packets, and whether
     /// they are validation packets. Until validation succeeded, only datagrams with an
     /// ack-eliciting packet are marked: the loss of the others would never be noticed.
-    mutating func mark(ackElicitingPackets: Int) -> (codepoint: IPProtocol.ECN, isValidation: Bool) {
+    mutating func mark(ackElicitingPackets: Int) -> (codepoint: ECNCodepoint, isValidation: Bool) {
         switch self.state {
         case .probing, .probingValidated:
             guard ackElicitingPackets > 0 else { return (.nonECT, false) }
@@ -203,7 +203,7 @@ struct CoreECNValidator {
 extension QUICConnectionCore {
     /// Marks the datagram just written, whose packets in the spaces of `spaces` (a bit per space)
     /// are the last ones sent there. All packets of a datagram share its codepoint.
-    mutating func markDatagram(spaces: UInt8) -> IPProtocol.ECN {
+    mutating func markDatagram(spaces: UInt8) -> ECNCodepoint {
         var ackElicitingPackets = 0
         for index in 0..<3 where spaces & (1 << index) != 0 {
             if self.recovery.spaces[index].sent.last?.isAckEliciting == true {

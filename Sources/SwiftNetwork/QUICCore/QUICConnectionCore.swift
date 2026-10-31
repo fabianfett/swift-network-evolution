@@ -256,7 +256,7 @@ public struct QUICConnectionCore: ~Copyable {
     /// paces; `nil` when it goes out right away.
     public internal(set) var departureTime: NetworkClock.Instant?
     /// The ECN codepoint for the IP header of the datagram the last ``send(into:on:now:)`` wrote.
-    public internal(set) var lastDatagramECN = IPProtocol.ECN.nonECT
+    public internal(set) var lastDatagramECN = ECNCodepoint.nonECT
     /// The largest UDP payload the active path carries: the configured size, or what PMTUD
     /// found.
     public internal(set) var maxDatagramSize: Int
@@ -265,7 +265,7 @@ public struct QUICConnectionCore: ~Copyable {
     /// The ECN validation of the active path.
     var ecn: CoreECNValidator
     /// The ECN codepoint of the datagram being processed.
-    var receivingECN = IPProtocol.ECN.nonECT
+    var receivingECN = ECNCodepoint.nonECT
     /// Packets sent, received and lost, oldest first, if the configuration records them.
     var packetEvents = Deque<PacketEvent>()
     /// The frame types of the packet being processed, while packet events are recorded.

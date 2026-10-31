@@ -93,7 +93,7 @@ extension QUICConnectionCore {
     public mutating func receive(
         _ datagram: inout MutableSpan<UInt8>,
         on path: CorePathID,
-        ecn: IPProtocol.ECN,
+        ecn: ECNCodepoint,
         now: NetworkClock.Instant
     ) {
         self.receivingECN = ecn

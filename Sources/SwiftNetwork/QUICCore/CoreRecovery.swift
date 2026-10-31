@@ -56,7 +56,7 @@ struct CoreSentPacket {
     var isAckEliciting: Bool
     var isInFlight: Bool
     /// The ECN codepoint of the packet's datagram.
-    var ecn: IPProtocol.ECN = .nonECT
+    var ecn: ECNCodepoint = .nonECT
     /// Whether the packet is one of the ECN validation packets of its path (RFC 9000 Section
     /// 13.4.2).
     var isECNValidation = false
