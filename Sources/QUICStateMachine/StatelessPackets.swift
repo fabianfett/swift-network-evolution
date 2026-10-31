@@ -54,6 +54,62 @@ public enum QUICStatelessPackets {
             }
         }
     }
+
+    /// A Retry packet (RFC 9000 Section 17.2.5), the answer to a client's Initial that asks it to
+    /// send its Initial again, to `sourceConnectionID` and with `token`, which lets the server
+    /// validate the client's address before it keeps any state (RFC 9000 Section 8.1.2).
+    ///
+    /// The packet ends in the Retry Integrity Tag (RFC 9001 Section 5.8), which also covers
+    /// `originalDestinationConnectionID`: the client only accepts the Retry as the answer to its
+    /// own Initial. The server that accepts the client's next Initial passes
+    /// `sourceConnectionID` as the `retrySourceConnectionID` of
+    /// ``QUICConnectionCore/init(serverWith:localConnectionID:originalDestinationConnectionID:peerConnectionID:retrySourceConnectionID:now:)``,
+    /// which the client checks (RFC 9000 Section 7.3).
+    ///
+    /// - Parameters:
+    ///   - version: The version of the client's Initial.
+    ///   - destinationConnectionID: The source connection ID of the client's Initial.
+    ///   - sourceConnectionID: The connection ID the server chose. A client discards a Retry
+    ///     whose source connection ID is the destination connection ID of its Initial.
+    ///   - originalDestinationConnectionID: The destination connection ID of the client's
+    ///     Initial.
+    ///   - token: The Retry Token, which the client sends back in its next Initial.
+    ///   - unusedBits: The low four bits of the first byte, which RFC 9000 leaves to the server.
+    ///     Higher bits are ignored.
+    /// - Returns: The datagram, or `nil` if the integrity tag couldn't be computed.
+    public static func retry(
+        version: QUICVersion,
+        destinationConnectionID: QUICConnectionID,
+        sourceConnectionID: QUICConnectionID,
+        originalDestinationConnectionID: QUICConnectionID,
+        token: [UInt8],
+        unusedBits: UInt8 = 0
+    ) -> [UInt8]? {
+        let firstByte: UInt8 = 0xf0 | (unusedBits & 0x0f)
+        let pseudoRetry = QUICPseudoRetry.assemble(
+            firstByte: firstByte,
+            version: version,
+            destinationCID: destinationConnectionID,
+            sourceCID: sourceConnectionID,
+            originalDCID: originalDestinationConnectionID,
+            token: token
+        )
+        guard let tag = try? Protector.sealRetry(pseudoRetry.span.bytes) else {
+            return nil
+        }
+        let dcid = destinationConnectionID.connectionID
+        let scid = sourceConnectionID.connectionID
+        return Serializer.serialize { write in
+            write.uint8(firstByte)
+            write.uint32NetworkByteOrder(version.rawValue)
+            write.uint8(UInt8(dcid.count))
+            write.buffer(dcid)
+            write.uint8(UInt8(scid.count))
+            write.buffer(scid)
+            write.buffer(token)
+            write.buffer(tag)
+        }
+    }
 }
 
 #endif

@@ -138,8 +138,6 @@ struct QUICRetryPacket: ~Copyable {
     // +                                                               +
     // |                                                               |
     // +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-    // Used for calculating the integrity tag on sent RETRY packets
-    static let firstByte: UInt8 = 0xF0
     var header = [UInt8]()
 
     init(
@@ -149,43 +147,18 @@ struct QUICRetryPacket: ~Copyable {
         originalDCID: QUICConnectionID,
         token: [UInt8]
     ) throws(QUICError) {
-
-        let dcid = destinationConnectionID.connectionID
-        let scid = sourceConnectionID.connectionID
-
-        var expectedLength =
-            PacketFormatConstants.preambleLength + MemoryLayout<UInt32>.size
-            + QUICConnectionID.headerCIDLength
-            + dcid.count + QUICConnectionID.headerCIDLength + scid.count + token.count
-        // Construct a RETRY pseudo header to calculate the integrity tag.
-        let pseudoRetry = QUICPseudoRetry.assemble(
-            firstByte: QUICRetryPacket.firstByte,
-            version: version,
-            destinationCID: destinationConnectionID,
-            sourceCID: sourceConnectionID,
-            originalDCID: originalDCID,
-            token: token
-        )
-        do throws(QUICError) {
-            let retryTag = try Protector.sealRetry(pseudoRetry.span.bytes)
-            expectedLength += retryTag.count
-
-            header = Serializer.serialize { write in
-                write.uint8(QUICRetryPacket.firstByte)
-                write.uint32NetworkByteOrder(version.rawValue)
-                write.uint8(UInt8(dcid.count))
-                write.buffer(dcid)
-                write.uint8(UInt8(scid.count))
-                write.buffer(scid)
-                write.buffer(token)
-                write.buffer(retryTag)
-            }
-            if expectedLength != header.count {
-                throw QUICError.packetFormats(QUICPacketFormatsError.unexpectedLength)
-            }
-        } catch {
+        guard
+            let header = QUICStatelessPackets.retry(
+                version: version,
+                destinationConnectionID: destinationConnectionID,
+                sourceConnectionID: sourceConnectionID,
+                originalDestinationConnectionID: originalDCID,
+                token: token
+            )
+        else {
             throw QUICError.packetFormats(.sealingFailure)
         }
+        self.header = header
     }
 
     func write(outputFrame: inout Frame, claim: Bool) throws(QUICError) {

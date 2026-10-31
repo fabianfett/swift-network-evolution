@@ -93,6 +93,79 @@ final class QUICStatelessPacketsTests: XCTestCase {
         XCTAssertTrue(pair.clientEvents.contains(.connected), "client events: \(pair.clientEvents)")
         XCTAssertTrue(pair.serverEvents.contains(.connected), "server events: \(pair.serverEvents)")
     }
+
+    // MARK: Retry
+
+    /// RFC 9001 Appendix A.4.
+    func testARetryIsTheSampleRetryOfRFC9001() throws {
+        let packet = QUICStatelessPackets.retry(
+            version: .v1,
+            destinationConnectionID: try XCTUnwrap(QUICConnectionID([])),
+            sourceConnectionID: try XCTUnwrap(QUICConnectionID([0xf0, 0x67, 0xa5, 0x50, 0x2a, 0x42, 0x62, 0xb5])),
+            originalDestinationConnectionID: try XCTUnwrap(
+                QUICConnectionID([0x83, 0x94, 0xc8, 0xf0, 0x3e, 0x51, 0x57, 0x08])
+            ),
+            token: Array("token".utf8),
+            unusedBits: 0x0f
+        )
+        XCTAssertEqual(
+            packet,
+            [
+                0xff,  // First byte
+                0x00, 0x00, 0x00, 0x01,  // Version
+                0x00,  // DCID
+                0x08, 0xf0, 0x67, 0xa5, 0x50, 0x2a, 0x42, 0x62, 0xb5,  // SCID
+                0x74, 0x6f, 0x6b, 0x65, 0x6e,  // Token
+                0x04, 0xa2, 0x65, 0xba, 0x2e, 0xff, 0x4d, 0x82,  // Retry Integrity Tag
+                0x90, 0x58, 0xfb, 0x3f, 0x0f, 0x24, 0x96, 0xba,
+            ]
+        )
+    }
+
+    /// The client follows the Retry: it sends its Initial again, to the Retry's connection ID and
+    /// with its token, and connects to a server that knows it sent the Retry.
+    func testAClientConnectsAfterARetry() throws {
+        var pair = LockstepPair()
+        let first = try XCTUnwrap(LockstepPair.drain(&pair.client, now: pair.now).first)
+        let ids = LockstepPair.connectionIDs(ofInitial: first)
+        let retrySourceConnectionID = QUICConnectionID(8)
+        let token = [UInt8](repeating: 0x5a, count: 40)
+        let retry = try XCTUnwrap(
+            QUICStatelessPackets.retry(
+                version: .v1,
+                destinationConnectionID: ids.source,
+                sourceConnectionID: retrySourceConnectionID,
+                originalDestinationConnectionID: ids.destination,
+                token: token
+            )
+        )
+        Self.deliver(retry, to: &pair.client, now: pair.now)
+        XCTAssertEqual(pair.client.retrySourceConnectionID, retrySourceConnectionID)
+        XCTAssertEqual(pair.client.initialToken, token)
+
+        pair.toServer = LockstepPair.drain(&pair.client, now: pair.now)
+        let second = try XCTUnwrap(pair.toServer.first)
+        let secondIDs = LockstepPair.connectionIDs(ofInitial: second)
+        XCTAssertEqual(secondIDs.destination, retrySourceConnectionID)
+        XCTAssertEqual(secondIDs.source, ids.source)
+        // The token follows the connection IDs, after its one-byte length.
+        let tokenOffset = 7 + secondIDs.destination.length + secondIDs.source.length
+        XCTAssertEqual(Int(second[tokenOffset]), token.count)
+        XCTAssertEqual(Array(second[(tokenOffset + 1)..<(tokenOffset + 1 + token.count)]), token)
+
+        pair.server = QUICConnectionCore(
+            serverWith: pair.serverConfiguration,
+            localConnectionID: retrySourceConnectionID,
+            originalDestinationConnectionID: ids.destination,
+            peerConnectionID: ids.source,
+            retrySourceConnectionID: retrySourceConnectionID,
+            now: pair.now
+        )
+        pair.exchange()
+        XCTAssertTrue(pair.clientEvents.contains(.connected), "client events: \(pair.clientEvents)")
+        XCTAssertTrue(pair.serverEvents.contains(.connected), "server events: \(pair.serverEvents)")
+        XCTAssertNil(pair.client.closeReason)
+    }
 }
 
 #endif

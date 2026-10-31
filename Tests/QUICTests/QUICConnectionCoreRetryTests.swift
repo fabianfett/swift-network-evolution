@@ -78,6 +78,42 @@ final class QUICConnectionCoreRetryTests: XCTestCase {
         pair.exchange()
     }
 
+    /// SwiftNetwork's Retry packets are the ones `QUICStatelessPackets` builds, and the same as
+    /// before it did: those of RFC 9001 Appendix A.4 but with the unused bits of the first byte
+    /// zero.
+    func testSwiftNetworkBuildsTheSameRetryPackets() throws {
+        let packet = try QUICRetryPacket(
+            version: .v1,
+            destinationConnectionID: QUICConnectionID(0),
+            sourceConnectionID: XCTUnwrap(QUICConnectionID([0xf0, 0x67, 0xa5, 0x50, 0x2a, 0x42, 0x62, 0xb5])),
+            originalDCID: XCTUnwrap(QUICConnectionID([0x83, 0x94, 0xc8, 0xf0, 0x3e, 0x51, 0x57, 0x08])),
+            token: Array("token".utf8)
+        ).header
+        let expected: [UInt8] = [
+            0xf0,  // First byte
+            0x00, 0x00, 0x00, 0x01,  // Version
+            0x00,  // DCIL
+            0x08,  // SCIL
+            0xf0, 0x67, 0xa5, 0x50, 0x2a, 0x42, 0x62, 0xb5,
+            0x74, 0x6f, 0x6b, 0x65, 0x6e,  // Token
+            0x3e, 0x1f, 0x42, 0x42, 0x96, 0x0d, 0x20, 0xf9,  // Integrity tag
+            0xb1, 0x3d, 0x9f, 0x4e, 0x00, 0x02, 0x77, 0x41,
+        ]
+        XCTAssertEqual(packet, expected)
+        XCTAssertEqual(
+            packet,
+            QUICStatelessPackets.retry(
+                version: .v1,
+                destinationConnectionID: QUICConnectionID(0),
+                sourceConnectionID: try XCTUnwrap(QUICConnectionID([0xf0, 0x67, 0xa5, 0x50, 0x2a, 0x42, 0x62, 0xb5])),
+                originalDestinationConnectionID: try XCTUnwrap(
+                    QUICConnectionID([0x83, 0x94, 0xc8, 0xf0, 0x3e, 0x51, 0x57, 0x08])
+                ),
+                token: Array("token".utf8)
+            )
+        )
+    }
+
     func testAClientFollowsARetry() throws {
         var pair = LockstepPair()
         let first = InitialHeader(try XCTUnwrap(LockstepPair.drain(&pair.client, now: pair.now).first))
