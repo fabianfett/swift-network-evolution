@@ -45,8 +45,8 @@ struct CoreECNCounts: Equatable {
 /// ACK frame confirmed the counts, the path drops ECN-capable packets. The counts it checks belong
 /// to the packet number spaces, which a new path shares; the validation starts over on each path.
 @available(Network 0.1.0, *)
-struct CoreECNValidator {
-    enum State: Equatable {
+package struct CoreECNValidator {
+    package enum State: Equatable {
         /// This endpoint doesn't mark its packets.
         case disabled
         /// The validation packets go out marked; no ACK frame confirmed them yet.
@@ -80,7 +80,7 @@ struct CoreECNValidator {
     /// packets. ECT(1) for L4S expects frequent marks and allows more.
     static let lostValidationPacketLimit = (ect0: 3, ect1: 10)
 
-    private(set) var state: State
+    package private(set) var state: State
     let markingEnabled: Bool
     let useECT1: Bool
     private(set) var validationPacketsSent = 0

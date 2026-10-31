@@ -18,16 +18,16 @@
 
 /// The connection IDs of both endpoints (RFC 9000 Section 5.1).
 @available(Network 0.1.0, *)
-struct CoreConnectionIDs {
-    struct Entry: Equatable {
+package struct CoreConnectionIDs {
+    package struct Entry: Equatable {
         var sequenceNumber: UInt64
-        var connectionID: QUICConnectionID
+        package var connectionID: QUICConnectionID
         /// `nil` for a connection ID of the handshake whose token the peer didn't send.
         var token: QUICStatelessResetToken?
     }
 
     /// The connection IDs this endpoint issued and the peer didn't retire, oldest first.
-    var local: [Entry]
+    package internal(set) var local: [Entry]
     var nextLocalSequenceNumber: UInt64 = 1
     /// The sequence numbers of local connection IDs to announce in NEW_CONNECTION_ID frames.
     var newConnectionIDsPending: [UInt64] = []

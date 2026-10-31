@@ -25,9 +25,9 @@
 ///
 /// Sizes here are MTUs, including the IP and UDP headers; datagram sizes are UDP payloads.
 @available(Network 0.1.0, *)
-struct CorePMTUD {
+package struct CorePMTUD {
     static let minimumMTU = 1280
-    static let maximumMTU = 9216
+    package static let maximumMTU = 9216
     /// Lost probes of one size before the search ends (MAX_PROBES of RFC 8899 Section 5.1.2).
     static let maximumProbes = 3
     /// PTOs in a row after which the path may black-hole the larger datagrams.

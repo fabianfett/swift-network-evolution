@@ -20,12 +20,12 @@
 ///
 /// Every read returns `nil` once the span runs out, and leaves the cursor where it was.
 @available(Network 0.1.0, *)
-struct CoreReader: ~Escapable {
+package struct CoreReader: ~Escapable {
     let bytes: RawSpan
-    private(set) var offset: Int
+    package private(set) var offset: Int
 
     @_lifetime(copy bytes)
-    init(_ bytes: RawSpan, offset: Int = 0) {
+    package init(_ bytes: RawSpan, offset: Int = 0) {
         self.bytes = bytes
         self.offset = offset
     }
@@ -39,7 +39,7 @@ struct CoreReader: ~Escapable {
     }
 
     @inline(always)
-    mutating func uint8() -> UInt8? {
+    package mutating func uint8() -> UInt8? {
         guard self.offset < self.bytes.byteCount else { return nil }
         let value = self.bytes.unsafeLoad(fromByteOffset: self.offset, as: UInt8.self)
         self.offset &+= 1
@@ -52,7 +52,7 @@ struct CoreReader: ~Escapable {
         return self.bytes.unsafeLoad(fromByteOffset: self.offset, as: UInt8.self)
     }
 
-    mutating func uint32() -> UInt32? {
+    package mutating func uint32() -> UInt32? {
         guard self.remaining >= 4 else { return nil }
         var value: UInt32 = 0
         for i in 0..<4 {
@@ -74,7 +74,7 @@ struct CoreReader: ~Escapable {
 
     /// Reads a variable-length integer (RFC 9000 Section 16).
     @inline(always)
-    mutating func vle() -> UInt64? {
+    package mutating func vle() -> UInt64? {
         guard let first = self.peekUInt8() else { return nil }
         let length = 1 << Int(first >> 6)
         guard self.remaining >= length else { return nil }
@@ -99,7 +99,7 @@ struct CoreReader: ~Escapable {
     }
 
     /// Reads `length` bytes into an array.
-    mutating func array(_ length: Int) -> [UInt8]? {
+    package mutating func array(_ length: Int) -> [UInt8]? {
         guard let range = self.range(length) else { return nil }
         return [UInt8](copying: self.bytes.extracting(range))
     }
@@ -109,7 +109,7 @@ struct CoreReader: ~Escapable {
 ///
 /// Writes return `false`, and write nothing, once the span runs out.
 @available(Network 0.1.0, *)
-struct CoreWriter: ~Copyable, ~Escapable {
+package struct CoreWriter: ~Copyable, ~Escapable {
     var bytes: MutableSpan<UInt8>
     private(set) var offset: Int
 
@@ -219,7 +219,7 @@ struct CoreWriter: ~Copyable, ~Escapable {
     }
 
     @inline(always)
-    static func vleLength(_ value: UInt64) -> Int {
+    package static func vleLength(_ value: UInt64) -> Int {
         if value < (1 << 6) { return 1 }
         if value < (1 << 14) { return 2 }
         if value < (1 << 30) { return 4 }

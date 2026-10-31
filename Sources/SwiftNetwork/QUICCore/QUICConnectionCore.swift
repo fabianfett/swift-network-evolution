@@ -239,7 +239,7 @@ public struct QUICConnectionCore: ~Copyable {
     }
 
     let isServer: Bool
-    var configuration: Configuration
+    package internal(set) var configuration: Configuration
     var log: LogPrefixer
 
     public internal(set) var localConnectionID: QUICConnectionID
@@ -259,17 +259,17 @@ public struct QUICConnectionCore: ~Copyable {
     var receivedFirstServerPacket: Bool {
         self.firstServerSourceConnectionID != nil
     }
-    var connectionIDs: CoreConnectionIDs
+    package internal(set) var connectionIDs: CoreConnectionIDs
     /// The destination connection ID of the packet whose frames are processed.
     var currentPacketDestination: QUICConnectionID?
     /// The packets decrypted and processed so far.
     var packetsProcessed = 0
     /// The spin bit of the short headers we send.
-    var spinValue: Bool
+    package internal(set) var spinValue: Bool
     /// The largest packet number of a short header packet received, which the spin bit follows.
     var largestShortHeaderPacketNumber: UInt64?
     /// What happened on the connection, for the framework's statistics.
-    var statistics = Statistics()
+    package internal(set) var statistics = Statistics()
     /// When the datagram the last ``send(into:on:now:)`` wrote should leave, if the connection
     /// paces; `nil` when it goes out right away.
     public internal(set) var departureTime: NetworkClock.Instant?
@@ -281,7 +281,7 @@ public struct QUICConnectionCore: ~Copyable {
     /// Packets larger than the base size lost in a row on the active path.
     var pmtudLargePacketsLost = 0
     /// The ECN validation of the active path.
-    var ecn: CoreECNValidator
+    package internal(set) var ecn: CoreECNValidator
     /// The ECN codepoint of the datagram being processed.
     var receivingECN = ECNCodepoint.nonECT
     /// Packets sent, received and lost, oldest first, if the configuration records them.
@@ -516,7 +516,7 @@ public struct QUICConnectionCore: ~Copyable {
     }
 
     /// The transport parameters this endpoint sends in its handshake.
-    var localTransportParameters: TransportParameters {
+    package var localTransportParameters: TransportParameters {
         var parameters = TransportParameters(logPrefixer: self.log)
         if self.isServer {
             parameters.append(.originalDCID(connectionID: self.originalDestinationConnectionID))
@@ -1310,7 +1310,7 @@ extension QUICConnectionCore {
     }
 
     /// Whether the connection has PATH_CHALLENGE or PATH_RESPONSE frames to send on `path`.
-    func hasProbingFramesToSend(on path: CorePathID) -> Bool {
+    package func hasProbingFramesToSend(on path: CorePathID) -> Bool {
         guard let index = self.paths.index(of: path) else { return false }
         return self.paths[index].hasProbingFramesToSend
     }
