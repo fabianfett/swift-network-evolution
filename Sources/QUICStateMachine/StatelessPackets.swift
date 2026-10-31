@@ -151,7 +151,7 @@ public enum QUICStatelessPackets {
         var packet = [UInt8]()
         packet.reserveCapacity(unpredictableBytes + tokenSize)
         for _ in 0..<unpredictableBytes {
-            packet.append(UInt8.random(in: 0..<UInt8.max, using: &generator))
+            packet.append(UInt8.random(in: 0...UInt8.max, using: &generator))
         }
         // The short header form and fixed bits; the rest of the first byte stays unpredictable.
         packet[0] = (packet[0] & 0x3f) | 0x40

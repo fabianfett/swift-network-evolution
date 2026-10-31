@@ -218,6 +218,21 @@ final class QUICStatelessPacketsTests: XCTestCase {
         XCTAssertTrue(firstBytes.allSatisfy { $0 & 0xc0 == 0x40 })
     }
 
+    /// The unpredictable bytes after the first take every value, 0xff included.
+    func testTheUnpredictableBytesTakeEveryValue() throws {
+        let token = try XCTUnwrap(QUICStatelessResetToken(Self.resetToken))
+        var generator = SplitMixGenerator(seed: 42)
+        var values = Set<UInt8>()
+        for _ in 0..<1000 {
+            let packet = try XCTUnwrap(
+                QUICStatelessPackets.statelessReset(token: token, triggeringPacketLength: 1200, using: &generator)
+            )
+            values.formUnion(packet[1..<(packet.count - 16)])
+        }
+        XCTAssertTrue(values.contains(0xff))
+        XCTAssertEqual(values.count, 256)
+    }
+
     /// A client whose server lost its state ends the connection on the server's reset, down to
     /// the shortest one.
     func testAClientRecognisesAStatelessReset() throws {
