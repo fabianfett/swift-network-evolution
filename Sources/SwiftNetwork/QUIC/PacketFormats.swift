@@ -204,28 +204,6 @@ struct QUICRetryPacket: ~Copyable {
     }
 }
 
-// https://www.rfc-editor.org/rfc/rfc9001.html#name-retry-packet-integrity
-@available(Network 0.1.0, *)
-struct QUICPseudoRetry: ~Copyable {
-    static func assemble(
-        firstByte: UInt8,
-        version: QUICVersion,
-        destinationCID: QUICConnectionID,
-        sourceCID: QUICConnectionID,
-        originalDCID: QUICConnectionID,
-        token: [UInt8]
-    ) -> [UInt8] {
-        Serializer.serialize { serializer in
-            serializer.connectionID(originalDCID)
-            serializer.uint8(firstByte)
-            serializer.uint32NetworkByteOrder(version.rawValue)
-            serializer.connectionID(destinationCID)
-            serializer.connectionID(sourceCID)
-            serializer.buffer(token)
-        }
-    }
-}
-
 @available(Network 0.1.0, *)
 struct QUICStatelessResetPacket: ~Copyable {
 

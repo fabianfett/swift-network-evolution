@@ -12,8 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials) @_spi(ProtocolProvider) import QUICStateMachine
-
 #if !NETWORK_NO_SWIFT_QUIC
 
 #if canImport(BasicContainers)
@@ -35,15 +33,15 @@ internal import os
 #endif
 
 @available(Network 0.1.0, *)
-struct PacketParser: ~Copyable, PrefixedLoggable {
+package struct PacketParser: ~Copyable, PrefixedLoggable {
 
-    enum LongPacketTypes: UInt8 {
+    package enum LongPacketTypes: UInt8 {
         case initial = 0x0
         case zeroRTT = 0x1
         case handshake = 0x2
         case retry = 0x3
 
-        init?(value: UInt8) {
+        package init?(value: UInt8) {
             switch value {
             case 0x0:
                 self = .initial
@@ -60,7 +58,7 @@ struct PacketParser: ~Copyable, PrefixedLoggable {
     }
     package var log: LogPrefixer
 
-    init(logPrefixer: LogPrefixer) {
+    package init(logPrefixer: LogPrefixer) {
         self.log = logPrefixer
     }
 
@@ -141,7 +139,7 @@ struct PacketParser: ~Copyable, PrefixedLoggable {
     }
 
     /// What `decodeAndOpen` made of a packet.
-    enum DecodeOutcome: ~Copyable {
+    package enum DecodeOutcome: ~Copyable {
         /// Drop the packet.
         case drop
         /// The packet carries no frames to parse (version negotiation, retry, failed decryption,
@@ -153,21 +151,35 @@ struct PacketParser: ~Copyable, PrefixedLoggable {
     }
 
     /// The parts of the connection state that decoding and opening a packet depends on.
-    struct DecodeContext {
-        var localCIDLength: Int
-        var isVersionSent: Bool
-        var isConnected: Bool
-        var connectionKeyState: PacketKeyState
+    package struct DecodeContext {
+        package var localCIDLength: Int
+        package var isVersionSent: Bool
+        package var isConnected: Bool
+        package var connectionKeyState: PacketKeyState
         /// When set, a 1-RTT packet in the other key phase only starts a key update if its packet
         /// number is at least this one, the first packet received in the current phase. Older packets
         /// were sent before the update and open with the previous keys (RFC 9001 Section 6.5).
         /// `nil` starts an update on every phase change.
-        var keyUpdateThreshold: UInt64? = nil
+        package var keyUpdateThreshold: UInt64? = nil
+
+        package init(
+            localCIDLength: Int,
+            isVersionSent: Bool,
+            isConnected: Bool,
+            connectionKeyState: PacketKeyState,
+            keyUpdateThreshold: UInt64? = nil
+        ) {
+            self.localCIDLength = localCIDLength
+            self.isVersionSent = isVersionSent
+            self.isConnected = isConnected
+            self.connectionKeyState = connectionKeyState
+            self.keyUpdateThreshold = keyUpdateThreshold
+        }
     }
 
     /// Parses the header of the packet at the start of `bytes`, removes header protection and
     /// decrypts the payload in place.
-    mutating func decodeAndOpen(
+    package mutating func decodeAndOpen(
         _ bytes: inout PacketBytes,
         context: DecodeContext,
         largestPacketNumberReceived: (PacketNumberSpace) -> PacketNumber,
@@ -587,7 +599,7 @@ struct PacketParser: ~Copyable, PrefixedLoggable {
         }
     }
 
-    func parseTag(bytes: inout PacketBytes) -> [UInt8]? {
+    package func parseTag(bytes: inout PacketBytes) -> [UInt8]? {
         // The endpoint identifies a received datagram as a stateless reset by comparing the last 16 bytes
         // of the datagram with all Stateless Reset Tokens associated with the remote address on which the datagram was received.
         //
