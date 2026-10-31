@@ -439,6 +439,14 @@ final class PacketTests: XCTestCase {
 
         // firstByte(1) + version(4) + dcidLen(1) + dcid(8) + scidLen(1) + scid(4) + v1(4) + negotiationPattern(4)
         XCTAssertEqual(vnPacket.count, 27, "Should have created a valid version negotiation packet")
+        XCTAssertEqual(
+            vnPacket,
+            QUICStatelessPackets.versionNegotiation(
+                destinationConnectionID: sourceConnectionID,
+                sourceConnectionID: destinationConnectionID
+            ),
+            "Should be the packet QUICStateMachine builds, with the IDs swapped"
+        )
         XCTAssertTrue((vnPacket[0] & 0x80) != 0, "Packet is not marked as a long header packet")
 
         let version = Array(vnPacket[1..<5])

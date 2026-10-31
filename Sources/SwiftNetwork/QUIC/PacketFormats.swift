@@ -52,7 +52,6 @@ struct QUICVersionNegotiation: ~Copyable {
     // |                          Version (32)                         |
     // +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     // The `type' is a random number and `version' must be 0x00000000.
-    let firstByte: UInt8 = 0x80
     let version: [UInt8] = [0, 0, 0, 0]
 
     // | DCID Len (8)  |
@@ -89,18 +88,11 @@ struct QUICVersionNegotiation: ~Copyable {
             + dcid.count + QUICConnectionID.headerCIDLength + scid.count + supportedVersions.count
             * QUICVersion.versionHeaderSize
 
-        header = Serializer.serialize { write in
-            write.uint8(firstByte)
-            write.buffer(version)
-            write.uint8(UInt8(dcid.count))
-            write.buffer(dcid)
-            write.uint8(UInt8(scid.count))
-            write.buffer(scid)
-
-            for element in supportedVersions {
-                write.uint32NetworkByteOrder(element.rawValue)
-            }
-        }
+        header = QUICStatelessPackets.versionNegotiation(
+            destinationConnectionID: destinationConnectionID,
+            sourceConnectionID: sourceConnectionID,
+            supportedVersions: supportedVersions
+        )
         if expectedLength != header.count {
             throw QUICError.packetFormats(QUICPacketFormatsError.unexpectedLength)
         }
