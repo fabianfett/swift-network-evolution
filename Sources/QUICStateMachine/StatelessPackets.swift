@@ -167,4 +167,204 @@ public enum QUICStatelessPackets {
     }
 }
 
+// MARK: Routing
+
+@_spi(ProtocolProvider)
+@available(Network 0.1.0, *)
+extension QUICStatelessPackets {
+    /// What an endpoint reads of a datagram before it knows the connection the datagram belongs
+    /// to: the header of its first packet up to the connection IDs, and the token of an Initial
+    /// or a Retry.
+    public struct RoutingHeader: Hashable, Sendable {
+        /// The type of a packet, as its header form, version and the type bits of its first byte
+        /// give it (RFC 9000 Section 17).
+        public enum PacketType: Hashable, Sendable {
+            /// A QUIC version 1 Initial packet (RFC 9000 Section 17.2.2).
+            case initial
+            /// A QUIC version 1 0-RTT packet (RFC 9000 Section 17.2.3).
+            case zeroRTT
+            /// A QUIC version 1 Handshake packet (RFC 9000 Section 17.2.4).
+            case handshake
+            /// A QUIC version 1 Retry packet (RFC 9000 Section 17.2.5).
+            case retry
+            /// A Version Negotiation packet, a long header of version 0 (RFC 9000 Section 17.2.1).
+            case versionNegotiation
+            /// A long header packet of another version. Only its version and connection IDs mean
+            /// the same in every version (RFC 8999 Section 5.1); a server answers it with a
+            /// Version Negotiation packet (RFC 9000 Section 6.1).
+            case unsupportedVersion
+            /// A 1-RTT packet, the one packet with a short header (RFC 9000 Section 17.3.1).
+            case oneRTT
+        }
+
+        /// The first byte of the packet. Header protection hides its low bits (RFC 9001
+        /// Section 5.4.1); the high four are the header form, the fixed bit and, in a long
+        /// header, the type bits.
+        public var firstByte: UInt8
+        /// The type of the packet.
+        public var packetType: PacketType
+        /// The version of a long header packet; `nil` for a short header.
+        public var version: UInt32?
+        /// The destination connection ID of the packet.
+        public var destinationConnectionID: QUICConnectionID
+        /// The source connection ID of a long header packet; `nil` for a short header.
+        public var sourceConnectionID: QUICConnectionID?
+        /// The token of an Initial (RFC 9000 Section 17.2.2), or the Retry Token of a Retry,
+        /// without the integrity tag that follows it (RFC 9000 Section 17.2.5). Empty for other
+        /// packets.
+        public var token: [UInt8]
+
+        /// Whether the packet has a long header (RFC 9000 Section 17.2).
+        public var isLongHeader: Bool {
+            self.firstByte & 0x80 != 0
+        }
+    }
+
+    /// Reads the routing header of the first packet in `datagram`: the fields an endpoint needs
+    /// to find the connection a datagram belongs to, or to start one, before it decrypts
+    /// anything.
+    ///
+    /// A short header carries no length for its destination connection ID: it has the length of
+    /// those this endpoint issued (RFC 9000 Section 17.3.1). A long header carries both connection
+    /// IDs after their lengths, at most 20 bytes each; in a version 1 Initial the token follows
+    /// them, after its variable-length length. The type bits are read as QUIC version 1 encodes
+    /// them, and only for version 1.
+    ///
+    /// - Parameters:
+    ///   - datagram: The UDP payload. Only its first packet is read, and only the token is
+    ///     copied.
+    ///   - shortHeaderDestinationConnectionIDLength: The length of the connection IDs this
+    ///     endpoint issued, from 0 to 20.
+    /// - Returns: The header, or `nil` if the datagram is shorter than 21 bytes, the shortest a
+    ///   QUIC endpoint reads (that of a Stateless Reset; RFC 9000 Section 10.3), if the packet
+    ///   ends before the fields above do, if a connection ID is longer than 20 bytes, or if a
+    ///   short header's fixed bit is zero.
+    public static func routingHeader(
+        _ datagram: RawSpan,
+        shortHeaderDestinationConnectionIDLength: Int
+    ) -> RoutingHeader? {
+        guard (0...QUICConnectionID.maximumSize).contains(shortHeaderDestinationConnectionIDLength),
+            let (parsedHeader, headerLength) = Self.routingHeaderWithoutToken(
+                datagram,
+                shortHeaderDestinationConnectionIDLength: shortHeaderDestinationConnectionIDLength
+            )
+        else {
+            return nil
+        }
+        var header = parsedHeader
+        switch header.packetType {
+        case .initial:
+            var length: UInt64 = 0
+            var token: [UInt8] = []
+            let result = Deserializer.deserialize(datagram.extracting(droppingFirst: headerLength)) {
+                read throws(DeserializationError) in
+                try read.vle(&length)
+                guard length <= UInt64(read.remaining) else {
+                    try read.invalidate(.bufferTooShort)
+                }
+                try read.buffer(&token, length: Int(length))
+            }
+            guard result.isValid else {
+                return nil
+            }
+            header.token = token
+        case .retry:
+            header.token = Self.retryToken(in: datagram, headerLength: headerLength)
+        case .zeroRTT, .handshake, .versionNegotiation, .unsupportedVersion, .oneRTT:
+            break
+        }
+        return header
+    }
+
+    /// The routing header of the first packet in `datagram` without its token, and the length of
+    /// the header through the connection IDs, where the token of an Initial or a Retry starts.
+    /// Without `shortHeaderDestinationConnectionIDLength`, a short header is rejected.
+    package static func routingHeaderWithoutToken(
+        _ datagram: RawSpan,
+        shortHeaderDestinationConnectionIDLength: Int?
+    ) -> (header: RoutingHeader, length: Int)? {
+        guard datagram.byteCount >= Constants.minimumPacketSize else {
+            return nil
+        }
+        let firstByte = datagram.unsafeLoad(fromByteOffset: 0, as: UInt8.self)
+        var destinationStorage = QUICConnectionIDStorage.empty
+
+        guard firstByte & 0x80 != 0 else {
+            // A short header, whose fixed bit is one (RFC 9000 Section 17.3.1).
+            guard let destinationLength = shortHeaderDestinationConnectionIDLength, firstByte & 0x40 != 0 else {
+                return nil
+            }
+            let result = Deserializer.deserialize(datagram) { read throws(DeserializationError) in
+                try read.skip(1)
+                try read.connectionID(&destinationStorage, length: destinationLength)
+            }
+            guard result.isValid else {
+                return nil
+            }
+            let header = RoutingHeader(
+                firstByte: firstByte,
+                packetType: .oneRTT,
+                version: nil,
+                destinationConnectionID: QUICConnectionID(storage: destinationStorage, size: destinationLength),
+                sourceConnectionID: nil,
+                token: []
+            )
+            return (header, 1 + destinationLength)
+        }
+
+        // A long header: the version and both connection IDs, each after its length, the same in
+        // every version (RFC 8999 Section 5.1).
+        var version: UInt32 = 0
+        var destinationLength: UInt8 = 0
+        var sourceLength: UInt8 = 0
+        var sourceStorage = QUICConnectionIDStorage.empty
+        let result = Deserializer.deserialize(datagram) { read throws(DeserializationError) in
+            try read.skip(1)
+            try read.uint32NetworkByteOrder(&version)
+            try read.uint8(&destinationLength)
+            try read.connectionID(&destinationStorage, length: Int(destinationLength))
+            try read.uint8(&sourceLength)
+            try read.connectionID(&sourceStorage, length: Int(sourceLength))
+        }
+        guard result.isValid else {
+            return nil
+        }
+        let packetType: RoutingHeader.PacketType
+        switch version {
+        case QUICVersion.negotiation.rawValue:
+            packetType = .versionNegotiation
+        case QUICVersion.v1.rawValue:
+            switch (firstByte & 0x30) >> 4 {
+            case 0x0: packetType = .initial
+            case 0x1: packetType = .zeroRTT
+            case 0x2: packetType = .handshake
+            default: packetType = .retry
+            }
+        default:
+            packetType = .unsupportedVersion
+        }
+        let header = RoutingHeader(
+            firstByte: firstByte,
+            packetType: packetType,
+            version: version,
+            destinationConnectionID: QUICConnectionID(storage: destinationStorage, size: Int(destinationLength)),
+            sourceConnectionID: QUICConnectionID(storage: sourceStorage, size: Int(sourceLength)),
+            token: []
+        )
+        // The first byte, the version, the two lengths and the connection IDs.
+        return (header, 7 + Int(destinationLength) + Int(sourceLength))
+    }
+
+    /// The Retry Token of the Retry in `datagram` whose header is `headerLength` bytes long: what
+    /// follows the header, up to the 16-byte Retry Integrity Tag at the end (RFC 9000
+    /// Section 17.2.5). Empty if nothing comes before the tag.
+    package static func retryToken(in datagram: RawSpan, headerLength: Int) -> [UInt8] {
+        let length = datagram.byteCount - headerLength - Int(Constants.retryTokenIntegrityTagLength)
+        guard length > 0 else {
+            return []
+        }
+        return datagram.extracting(headerLength..<(headerLength + length)).withUnsafeBytes { Array($0) }
+    }
+}
+
 #endif

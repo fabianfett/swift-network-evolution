@@ -251,6 +251,209 @@ final class QUICStatelessPacketsTests: XCTestCase {
             XCTAssertTrue(LockstepPair.drain(&pair.client, now: pair.now).isEmpty, "a reset connection sends nothing")
         }
     }
+
+    // MARK: Routing header
+
+    private static func routingHeader(
+        _ datagram: [UInt8],
+        shortHeaderLength: Int = 8
+    ) -> QUICStatelessPackets.RoutingHeader? {
+        QUICStatelessPackets.routingHeader(
+            datagram.span.bytes,
+            shortHeaderDestinationConnectionIDLength: shortHeaderLength
+        )
+    }
+
+    private static let destination: [UInt8] = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88]
+    private static let source: [UInt8] = [0xaa, 0xbb, 0xcc, 0xdd]
+
+    /// A long header packet with `firstByte`, `version`, the connection IDs above and `rest`,
+    /// padded to `length` bytes. The header up to `rest` is 19 bytes long.
+    private static func longHeaderPacket(
+        _ firstByte: UInt8,
+        version: UInt32 = QUICVersion.v1.rawValue,
+        rest: [UInt8] = [],
+        length: Int = 1200
+    ) -> [UInt8] {
+        var packet = [firstByte]
+        packet += withUnsafeBytes(of: version.bigEndian) { Array($0) }
+        packet += [UInt8(Self.destination.count)] + Self.destination
+        packet += [UInt8(Self.source.count)] + Self.source
+        packet += rest
+        packet += [UInt8](repeating: 0x5a, count: max(0, length - packet.count))
+        return packet
+    }
+
+    /// The client's Initial, and the one it sends again after a Retry: the routing header has the
+    /// connection IDs, and the token once there is one.
+    func testTheRoutingHeaderOfAClientInitialHasItsToken() throws {
+        var pair = LockstepPair()
+        let first = try XCTUnwrap(LockstepPair.drain(&pair.client, now: pair.now).first)
+        let ids = LockstepPair.connectionIDs(ofInitial: first)
+        let header = try XCTUnwrap(Self.routingHeader(first))
+        XCTAssertEqual(header.packetType, .initial)
+        XCTAssertTrue(header.isLongHeader)
+        XCTAssertEqual(header.firstByte, first[0])
+        XCTAssertEqual(header.version, QUICVersion.v1.rawValue)
+        XCTAssertEqual(header.destinationConnectionID, ids.destination)
+        XCTAssertEqual(header.sourceConnectionID, ids.source)
+        XCTAssertEqual(header.token, [])
+
+        let retrySourceConnectionID = QUICConnectionID(8)
+        let token = [UInt8](repeating: 0x5a, count: 100)
+        Self.deliver(
+            try XCTUnwrap(
+                QUICStatelessPackets.retry(
+                    version: .v1,
+                    destinationConnectionID: ids.source,
+                    sourceConnectionID: retrySourceConnectionID,
+                    originalDestinationConnectionID: ids.destination,
+                    token: token
+                )
+            ),
+            to: &pair.client,
+            now: pair.now
+        )
+        let second = try XCTUnwrap(LockstepPair.drain(&pair.client, now: pair.now).first)
+        let secondHeader = try XCTUnwrap(Self.routingHeader(second))
+        XCTAssertEqual(secondHeader.packetType, .initial)
+        XCTAssertEqual(secondHeader.destinationConnectionID, retrySourceConnectionID)
+        XCTAssertEqual(secondHeader.sourceConnectionID, ids.source)
+        // After a two-byte length.
+        XCTAssertEqual(secondHeader.token, token)
+
+        // Bytes before the datagram, as in a buffer whose reader index isn't zero, aren't read.
+        let atAnOffset = ([0xc0, 0x00, 0x00, 0x00, 0x01] + second).withUnsafeBytes { buffer in
+            QUICStatelessPackets.routingHeader(
+                UnsafeRawBufferPointer(rebasing: buffer[5...]).bytes,
+                shortHeaderDestinationConnectionIDLength: 8
+            )
+        }
+        XCTAssertEqual(atAnOffset, secondHeader)
+    }
+
+    func testTheRoutingHeaderOfARetryHasItsTokenWithoutTheTag() throws {
+        let sourceConnectionID = try XCTUnwrap(QUICConnectionID([0xf0, 0x67, 0xa5, 0x50, 0x2a, 0x42, 0x62, 0xb5]))
+        for token in [Array("token".utf8), []] {
+            let retry = try XCTUnwrap(
+                QUICStatelessPackets.retry(
+                    version: .v1,
+                    destinationConnectionID: try XCTUnwrap(QUICConnectionID([])),
+                    sourceConnectionID: sourceConnectionID,
+                    originalDestinationConnectionID: try XCTUnwrap(QUICConnectionID(Self.destination)),
+                    token: token,
+                    unusedBits: 0x0f
+                )
+            )
+            let header = try XCTUnwrap(Self.routingHeader(retry))
+            XCTAssertEqual(header.packetType, .retry)
+            XCTAssertEqual(header.firstByte, 0xff)
+            XCTAssertEqual(header.destinationConnectionID, try XCTUnwrap(QUICConnectionID([])))
+            XCTAssertEqual(header.sourceConnectionID, sourceConnectionID)
+            XCTAssertEqual(header.token, token)
+        }
+    }
+
+    /// Handshake and 0-RTT packets have no token, whatever follows their connection IDs.
+    func testTheRoutingHeadersOfHandshakeAnd0RTTPacketsHaveNoToken() throws {
+        let packets: [(UInt8, QUICStatelessPackets.RoutingHeader.PacketType)] = [(0xe3, .handshake), (0xd0, .zeroRTT)]
+        for (firstByte, packetType) in packets {
+            let header = try XCTUnwrap(
+                Self.routingHeader(Self.longHeaderPacket(firstByte, rest: [0x05, 1, 2, 3, 4, 5]))
+            )
+            XCTAssertEqual(header.packetType, packetType)
+            XCTAssertEqual(header.version, QUICVersion.v1.rawValue)
+            XCTAssertEqual(header.destinationConnectionID, try XCTUnwrap(QUICConnectionID(Self.destination)))
+            XCTAssertEqual(header.sourceConnectionID, try XCTUnwrap(QUICConnectionID(Self.source)))
+            XCTAssertEqual(header.token, [])
+        }
+    }
+
+    /// A short header has the destination connection ID of the given length, and no version or
+    /// source connection ID.
+    func testTheRoutingHeaderOfAShortHeader() throws {
+        let packet: [UInt8] = [0x5f] + Self.destination + [UInt8](repeating: 0x5a, count: 30)
+        let header = try XCTUnwrap(Self.routingHeader(packet))
+        XCTAssertEqual(header.packetType, .oneRTT)
+        XCTAssertFalse(header.isLongHeader)
+        XCTAssertEqual(header.firstByte, 0x5f)
+        XCTAssertNil(header.version)
+        XCTAssertEqual(header.destinationConnectionID, try XCTUnwrap(QUICConnectionID(Self.destination)))
+        XCTAssertNil(header.sourceConnectionID)
+        XCTAssertEqual(header.token, [])
+
+        let empty = try XCTUnwrap(Self.routingHeader(packet, shortHeaderLength: 0))
+        XCTAssertEqual(empty.destinationConnectionID, try XCTUnwrap(QUICConnectionID([])))
+        let longest = try XCTUnwrap(Self.routingHeader(packet, shortHeaderLength: 20))
+        XCTAssertEqual(longest.destinationConnectionID, try XCTUnwrap(QUICConnectionID(Array(packet[1...20]))))
+
+        // A connection ID can't be longer than 20 bytes, and the fixed bit is one.
+        XCTAssertNil(Self.routingHeader(packet, shortHeaderLength: 21))
+        XCTAssertNil(Self.routingHeader(packet, shortHeaderLength: -1))
+        XCTAssertNil(Self.routingHeader([0x1f] + packet.dropFirst()))
+    }
+
+    /// A Version Negotiation packet is one whatever its first byte says, and has no token.
+    func testTheRoutingHeaderOfAVersionNegotiation() throws {
+        var packet = QUICStatelessPackets.versionNegotiation(
+            destinationConnectionID: try XCTUnwrap(QUICConnectionID(Self.destination)),
+            sourceConnectionID: try XCTUnwrap(QUICConnectionID(Self.source))
+        )
+        for firstByte: UInt8 in [0x80, 0xff, 0xc0] {
+            packet[0] = firstByte
+            let header = try XCTUnwrap(Self.routingHeader(packet))
+            XCTAssertEqual(header.packetType, .versionNegotiation)
+            XCTAssertEqual(header.version, 0)
+            XCTAssertEqual(header.destinationConnectionID, try XCTUnwrap(QUICConnectionID(Self.destination)))
+            XCTAssertEqual(header.sourceConnectionID, try XCTUnwrap(QUICConnectionID(Self.source)))
+            XCTAssertEqual(header.token, [])
+        }
+    }
+
+    /// Of a version other than 1, only the version and the connection IDs are read: what would be
+    /// an Initial whose token length runs past the end in version 1 still has a header, for a
+    /// Version Negotiation to answer.
+    func testTheRoutingHeaderOfAnUnsupportedVersion() throws {
+        let rest: [UInt8] = [0xbf, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]
+        let header = try XCTUnwrap(
+            Self.routingHeader(
+                Self.longHeaderPacket(0xc0, version: QUICVersion.negotiationPattern.rawValue, rest: rest)
+            )
+        )
+        XCTAssertEqual(header.packetType, .unsupportedVersion)
+        XCTAssertEqual(header.version, QUICVersion.negotiationPattern.rawValue)
+        XCTAssertEqual(header.destinationConnectionID, try XCTUnwrap(QUICConnectionID(Self.destination)))
+        XCTAssertEqual(header.sourceConnectionID, try XCTUnwrap(QUICConnectionID(Self.source)))
+        XCTAssertEqual(header.token, [])
+        XCTAssertNil(Self.routingHeader(Self.longHeaderPacket(0xc0, rest: rest)))
+    }
+
+    func testARoutingHeaderNeedsTwentyOneBytesAndAllItsFields() throws {
+        // 21 bytes are enough for a Handshake packet's 19-byte header, 20 aren't.
+        let handshake = Self.longHeaderPacket(0xe0, length: 21)
+        XCTAssertNotNil(Self.routingHeader(handshake))
+        XCTAssertNil(Self.routingHeader(Array(handshake.prefix(20))))
+        XCTAssertNil(Self.routingHeader([]))
+        XCTAssertNotNil(Self.routingHeader([0x40] + [UInt8](repeating: 1, count: 20), shortHeaderLength: 20))
+
+        // The source connection ID runs past the end.
+        var truncated: [UInt8] = [0xe0, 0x00, 0x00, 0x00, 0x01, 0x08] + Self.destination + [0x14]
+        truncated += [UInt8](repeating: 0x5a, count: 19)
+        XCTAssertNil(Self.routingHeader(truncated))
+        XCTAssertNotNil(Self.routingHeader(truncated + [0x5a]))
+        // The connection IDs of a long header are at most 20 bytes long.
+        var tooLong: [UInt8] = [0xe0, 0x00, 0x00, 0x00, 0x01, 0x15] + [UInt8](repeating: 1, count: 21) + [0x00]
+        tooLong += [UInt8](repeating: 0x5a, count: 100)
+        XCTAssertNil(Self.routingHeader(tooLong))
+        // An Initial's token of 15 bytes, after a two-byte length, runs past the end.
+        XCTAssertNotNil(Self.routingHeader(Self.longHeaderPacket(0xc0, rest: [0x40, 0x0f], length: 36)))
+        XCTAssertNil(Self.routingHeader(Self.longHeaderPacket(0xc0, rest: [0x40, 0x0f], length: 35)))
+        // An Initial's four-byte token length runs past the end.
+        let lengthAtTheEnd: [UInt8] =
+            [0xc0, 0x00, 0x00, 0x00, 0x01, 0x09] + [UInt8](repeating: 1, count: 9) + [0x04] + Self.source + [0x80]
+        XCTAssertEqual(lengthAtTheEnd.count, 21)
+        XCTAssertNil(Self.routingHeader(lengthAtTheEnd))
+    }
 }
 
 /// SplitMix64, for unpredictable bytes that repeat from test run to test run.

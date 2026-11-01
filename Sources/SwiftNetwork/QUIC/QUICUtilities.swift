@@ -67,6 +67,11 @@ public struct QUICRoutingHeader: ~Copyable {
 @_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct QUICConnectionUtilities {
+    /// Reads the header of the first packet in `buffer` for routing, with
+    /// ``QUICStatelessPackets/routingHeader(_:shortHeaderDestinationConnectionIDLength:)``'s
+    /// parser. Unlike that function, `type` holds the type bits of the first byte, as QUIC
+    /// version 1 encodes them, for every packet, and `token` holds the Retry Token of any long
+    /// header whose type bits say Retry, and nothing else: not the token of an Initial.
     public static func parseInboundPacket(
         _ buffer: UnsafeRawBufferPointer,
         shortHeaderDestinationCIDLength: Int?
@@ -75,105 +80,25 @@ public struct QUICConnectionUtilities {
             Logger.proto.error("Buffer length < minimum packet size, len=\(buffer.count)")
             return nil
         }
-
-        var dcidLength: Int = 0
-        var scidLength: Int = 0
-        var firstOctet: UInt8 = 0
-        var rawVersion: UInt32 = 0
-        var returnVersion: UInt32?
-        var parsedDcidLength: UInt8 = 0
-        var parsedScidLength: UInt8 = 0
-        var retryToken: [UInt8] = []
-        var retryPacket = false
-        let result = Deserializer.deserialize(buffer.bytes) { read throws(DeserializationError) in
-            try read.uint8(&firstOctet)
-        }
-
-        guard result.isValid else {
-            Logger.proto.error("Unable to parse first octect")
+        guard
+            let (header, headerLength) = QUICStatelessPackets.routingHeaderWithoutToken(
+                buffer.bytes,
+                shortHeaderDestinationConnectionIDLength: shortHeaderDestinationCIDLength
+            )
+        else {
+            Logger.proto.error("Unable to parse the packet header")
             return nil
         }
-
-        let longHeader = (firstOctet & 0x80) != 0
-        var dcidStorage = QUICConnectionIDStorage.empty
-        var scidStorage = QUICConnectionIDStorage.empty
-        var destinationConnectionID: QUICConnectionID?
-        var sourceConnectionID: QUICConnectionID?
-        let packetType = PacketParser.LongPacketTypes(value: (firstOctet & 0x30) >> 4)
-        if longHeader {
-            // Retry packet present
-            switch packetType {
-            case .retry:
-                retryPacket = true
-            default:
-                break
-            }
-            let result = Deserializer.deserialize(buffer.bytes) { read throws(DeserializationError) in
-                try read.uint8(&firstOctet)
-                try read.uint32NetworkByteOrder(&rawVersion)
-                try read.uint8(&parsedDcidLength)
-                try read.connectionID(&dcidStorage, length: Int(parsedDcidLength))
-                try read.uint8(&parsedScidLength)
-                try read.connectionID(&scidStorage, length: Int(parsedScidLength))
-                if retryPacket {
-                    // Calculate the length of the retry token
-                    // For firstOctet, version, and DCID length and SCID length for retry packet
-                    let staticHeaderBytes =
-                        MemoryLayout<UInt8>.size + MemoryLayout<UInt32>.size
-                        + (2 * MemoryLayout<UInt8>.size)
-                    // Header bytes plus the size of the DCID and SCID
-                    let expectedLongHeaderLength =
-                        UInt8(staticHeaderBytes) + parsedDcidLength + parsedScidLength
-                    // Compute the length minus the header, padding, and integrity tag
-                    let retryTokenLength =
-                        Int(buffer.count) - Int(expectedLongHeaderLength)
-                        - Int(Constants.retryTokenIntegrityTagLength)
-                    if retryTokenLength > 0 {
-                        try read.buffer(&retryToken, length: retryTokenLength)
-                    }
-                }
-            }
-            guard result.isValid else {
-                Logger.proto.error("Unable to parse long header")
-                return nil
-            }
-            returnVersion = rawVersion
-            dcidLength = Int(parsedDcidLength)
-
-            scidLength = Int(parsedScidLength)
-            destinationConnectionID = QUICConnectionID(storage: dcidStorage, size: Int(dcidLength))
-            sourceConnectionID = QUICConnectionID(storage: scidStorage, size: Int(scidLength))
-
-        } else {  // shortheader
-            // incoming destination cid must be the currently active source cid for this path
-            guard let shortHeaderDestinationCIDLength = shortHeaderDestinationCIDLength else {
-                Logger.proto.error("Bad short header: unknown incoming cid length")
-                return nil
-            }
-            let fixed = (firstOctet & 0x40) != 0
-            dcidLength = shortHeaderDestinationCIDLength
-
-            if _slowPath(!fixed) {
-                Logger.proto.error("Bad short header: fixed bit is zero")
-                return nil
-            }
-
-            let result = Deserializer.deserialize(buffer.bytes) { read throws(DeserializationError) in
-                try read.uint8(&firstOctet)
-                try read.connectionID(&dcidStorage, length: Int(dcidLength))
-            }
-            guard result.isValid else {
-                Logger.proto.error("Unable to deserialize destination CID")
-                return nil
-            }
-            destinationConnectionID = QUICConnectionID(storage: dcidStorage, size: Int(dcidLength))
+        let packetType = PacketParser.LongPacketTypes(value: (header.firstByte & 0x30) >> 4)
+        var retryToken: [UInt8] = []
+        if header.isLongHeader, packetType == .retry {
+            retryToken = QUICStatelessPackets.retryToken(in: buffer.bytes, headerLength: headerLength)
         }
-
         return QUICRoutingHeader(
             type: packetType?.rawValue,
-            version: returnVersion,
-            destinationConnectionID: destinationConnectionID,
-            sourceConnectionID: sourceConnectionID,
+            version: header.version,
+            destinationConnectionID: header.destinationConnectionID,
+            sourceConnectionID: header.sourceConnectionID,
             token: retryToken
         )
     }
