@@ -425,7 +425,10 @@ public struct QUICConnectionCore: ~Copyable {
     ///     Initial, before any Retry.
     ///   - peerConnectionID: The source connection ID of the client's Initial.
     ///   - retrySourceConnectionID: The source connection ID of the Retry this server sent, which
-    ///     the client's Initial is addressed to; `nil` without a Retry.
+    ///     the client's Initial is addressed to; `nil` without a Retry. Pass it only for an
+    ///     Initial whose Retry token the driver checked: the connection then counts the client's
+    ///     address as validated, and isn't held to the anti-amplification limit (RFC 9000
+    ///     Sections 8.1 and 8.1.2).
     public init(
         serverWith configuration: Configuration,
         localConnectionID: QUICConnectionID,
@@ -496,7 +499,11 @@ public struct QUICConnectionCore: ~Copyable {
             returnsStreamCreditAutomatically: configuration.returnsStreamCreditAutomatically
         )
         self.receiveMaxData = configuration.initialMaxData
-        self.addressValidated = !isServer
+        // A server validates the client's address when the client returns the token of its Retry
+        // (RFC 9000 Section 8.1.2), to the connection ID of the Retry, which the server chose
+        // (Section 8.1); otherwise when a Handshake packet arrives. Until then, the
+        // anti-amplification limit holds it to three times what the client sent (Section 8.1).
+        self.addressValidated = !isServer || retrySourceConnectionID != nil
         self.idleTimeout = configuration.maxIdleTimeout > .zero ? configuration.maxIdleTimeout : nil
         self.keepAliveInterval = configuration.keepAliveInterval
         self.spinValue = configuration.spinValue

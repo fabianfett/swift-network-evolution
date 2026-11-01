@@ -253,6 +253,52 @@ final class QUICConnectionCoreRetryTests: XCTestCase {
         ).header
     }
 
+    /// A server that sent a Retry and got its token back counts the client's address as
+    /// validated (RFC 9000 Section 8.1.2): before any Handshake packet arrives, it sends more
+    /// than three times what the client sent, which a server without a Retry can't (Section 8.1).
+    func testAServerAfterARetryIsNotHeldToTheAmplificationLimit() throws {
+        // A first datagram larger than three times the client's Initial.
+        var serverConfiguration = QUICConnectionCore.Configuration(tlsOptions: SwiftTLSProtocol.Options())
+        serverConfiguration.maxDatagramSize = 4000
+        serverConfiguration.initialDatagramSize = 4000
+        for retries in [false, true] {
+            var pair = LockstepPair(serverConfiguration: serverConfiguration)
+            var initial = LockstepPair.drain(&pair.client, now: pair.now)
+            let first = InitialHeader(try XCTUnwrap(initial.first))
+            var retrySourceConnectionID: QUICConnectionID?
+            if retries {
+                let sourceConnectionID = QUICConnectionID(8)
+                Self.deliver(
+                    try Self.retry(for: first, sourceConnectionID: sourceConnectionID, token: [0x7e, 0x7e]),
+                    to: &pair.client,
+                    now: pair.now
+                )
+                initial = LockstepPair.drain(&pair.client, now: pair.now)
+                XCTAssertEqual(InitialHeader(try XCTUnwrap(initial.first)).token, [0x7e, 0x7e])
+                retrySourceConnectionID = sourceConnectionID
+            }
+            var server = QUICConnectionCore(
+                serverWith: pair.serverConfiguration,
+                localConnectionID: retrySourceConnectionID ?? QUICConnectionID(8),
+                originalDestinationConnectionID: first.destination,
+                peerConnectionID: first.source,
+                retrySourceConnectionID: retrySourceConnectionID,
+                now: pair.now
+            )
+            var received = 0
+            for datagram in initial {
+                Self.deliver(datagram, to: &server, now: pair.now)
+                received += datagram.count
+            }
+            let sent = LockstepPair.drain(&server, now: pair.now).reduce(0) { $0 + $1.count }
+            if retries {
+                XCTAssertGreaterThan(sent, 3 * received)
+            } else {
+                XCTAssertEqual(sent, 3 * received, "the limit holds the server back")
+            }
+        }
+    }
+
     private static func clientConfiguration(version: UInt32) -> QUICConnectionCore.Configuration {
         var configuration = QUICConnectionCore.Configuration(tlsOptions: SwiftTLSProtocol.Options())
         configuration.clientInitialVersion = version
