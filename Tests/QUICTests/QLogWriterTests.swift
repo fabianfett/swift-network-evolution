@@ -118,6 +118,35 @@ final class QLogWriterTests: XCTestCase {
         XCTAssertEqual(frames.map { Self.string($0["frame_type"]) }, ["crypto", "padding"])
     }
 
+    /// The file's top-level title and description are those of the configuration.
+    func testTheFileHasTheTitleAndDescriptionOfTheConfiguration() throws {
+        let directory = NSTemporaryDirectory() + "QLogWriterTests-\(UUID().uuidString)"
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: directory) }
+
+        let configured = QLog(
+            configuration: QLogConfiguration(logTitle: "Title", logDescription: "A description", logPath: directory),
+            startTime: .zero
+        )
+        let path = try XCTUnwrap(configured.writeFile(flowType: .server, connectionName: "C1"))
+        let root = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: try XCTUnwrap(FileManager.default.contents(atPath: path)))
+                as? [String: Any]
+        )
+        XCTAssertEqual(Self.string(root["title"]), "Title")
+        XCTAssertEqual(Self.string(root["description"]), "A description")
+
+        // Without a description, the file has none.
+        let untitled = QLog(configuration: QLogConfiguration(logPath: directory), startTime: .zero)
+        let untitledPath = try XCTUnwrap(untitled.writeFile(flowType: .client, connectionName: "C2"))
+        let untitledRoot = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: try XCTUnwrap(FileManager.default.contents(atPath: untitledPath)))
+                as? [String: Any]
+        )
+        XCTAssertNil(untitledRoot["title"])
+        XCTAssertNil(untitledRoot["description"])
+    }
+
     func testWithoutAConfigurationNothingIsWritten() {
         let qlog = QLog(startTime: .zero)
         XCTAssertNil(qlog.writeFile(flowType: .server, connectionName: "C1"))

@@ -341,7 +341,7 @@ public final class QLog {
         if let title = configuration?.logTitle {
             self.topLevelObject["title"] = title
         }
-        if let description = configuration?.description {
+        if let description = configuration?.logDescription {
             self.topLevelObject["description"] = description
         }
     }
