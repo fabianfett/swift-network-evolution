@@ -30,7 +30,6 @@ internal import Logging
 internal import os
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct Parameters: Hashable, CustomStringConvertible {
     enum DataMode: UInt8, Hashable, CustomStringConvertible {
@@ -1198,7 +1197,6 @@ extension Parameters {
 
 // MARK: - Parameters Storage
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public final class MutableParametersStorage: Hashable, CustomStringConvertible {
     final class Box {
@@ -1289,7 +1287,6 @@ public final class MutableParametersStorage: Hashable, CustomStringConvertible {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public final class ImmutableParametersStorage: Hashable, CustomStringConvertible {
     internal let p: Parameters

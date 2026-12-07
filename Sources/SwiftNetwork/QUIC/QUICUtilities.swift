@@ -52,7 +52,6 @@ extension System {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct QUICRoutingHeader: ~Copyable {
     public var type: UInt8?
@@ -62,7 +61,6 @@ public struct QUICRoutingHeader: ~Copyable {
     public var token: [UInt8]
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct QUICConnectionUtilities {
     public static func parseInboundPacket(

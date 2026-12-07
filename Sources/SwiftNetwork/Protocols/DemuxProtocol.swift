@@ -34,7 +34,6 @@ internal import DequeModule
 internal import Synchronization
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum DemuxError: Error, CustomStringConvertible {
     case patternTooLong
@@ -48,7 +47,6 @@ public enum DemuxError: Error, CustomStringConvertible {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct DemuxPattern: Sendable, Hashable {
     static let maxPatternLength = 30
@@ -117,7 +115,6 @@ public struct DemuxPattern: Sendable, Hashable {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct DemuxProtocol: NetworkProtocol {
     public typealias Options = DemuxOptions
@@ -609,7 +606,6 @@ public struct DemuxProtocol: NetworkProtocol {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension ProtocolOptions<DemuxProtocol> {
     public func addPattern(_ pattern: RawSpan, at offset: Int, mask: RawSpan? = nil) throws(DemuxError) {

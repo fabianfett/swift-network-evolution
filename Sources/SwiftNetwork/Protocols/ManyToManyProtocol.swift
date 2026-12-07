@@ -31,7 +31,6 @@ internal import os
 ///
 /// Many-to-many protocols have associated types for flows that connect to upper protocols
 /// and paths that connect to lower protocols.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ManyToManyProtocolHandler: ListenerHandler, LoggableProtocol where Flow: MultiplexedFlow {
     associatedtype Path: MultiplexingPath
@@ -152,13 +151,11 @@ public protocol ManyToManyProtocolHandler: ListenerHandler, LoggableProtocol whe
 }
 
 /// Declares that a many-to-many protocol supports only a single type of flow.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol HomogeneousManyToManyProtocolHandler: ManyToManyProtocolHandler {
 }
 
 /// Allows a many-to-many protocol to support a secondary type of flow, for example, both stream flows and datagram flows.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol HeterogeneousManyToManyProtocolHandler: HeterogeneousListenerHandler, ManyToManyProtocolHandler
 where SecondaryFlow: MultiplexedFlow {
@@ -175,7 +172,6 @@ where SecondaryFlow: MultiplexedFlow {
     var secondaryInboundFlowLinkage: SecondaryUpperProtocol { get set }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ManyToManyDatapathProtocol: ManyToManyProtocolHandler
 where Flow.UpperProtocol: InboundDataLinkage, Path.LowerProtocol: OutboundDataLinkage {
@@ -189,7 +185,6 @@ where Flow.UpperProtocol: InboundDataLinkage, Path.LowerProtocol: OutboundDataLi
     )
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ManyToManyApplicationStreamProtocol: ManyToManyDatapathProtocol {
     /// Services the data a flow has queued to send, for a caller that only has its identifier.
@@ -200,7 +195,6 @@ public protocol ManyToManyApplicationStreamProtocol: ManyToManyDatapathProtocol 
     func serviceStreamDataToSend(stream: inout Flow, in eventContext: inout NetworkContext.EventContext)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ManyToManyApplicationDatagramProtocol: ManyToManyDatapathProtocol {
     /// Services the datagrams a flow has queued to send, for a caller that only has its identifier.
@@ -215,14 +209,12 @@ public protocol ManyToManyApplicationDatagramProtocol: ManyToManyDatapathProtoco
     )
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ManyToManyOutboundDatagramProtocol: ManyToManyDatapathProtocol
 where Path.LowerProtocol: OutboundDatagramLinkage {
     func serviceReceivedDatagrams(path: MultiplexingPathIdentifier, in eventContext: inout NetworkContext.EventContext)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct MultiplexedFlowIdentifier: Hashable, Sendable, CustomDebugStringConvertible {
 
@@ -280,7 +272,6 @@ public struct MultiplexedFlowIdentifier: Hashable, Sendable, CustomDebugStringCo
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol MultiplexedFlow: ~Copyable, LowerProtocolHandler, LoggableProtocol {
     associatedtype ParentProtocol: ManyToManyProtocolHandler
@@ -308,12 +299,10 @@ public protocol MultiplexedFlow: ~Copyable, LowerProtocolHandler, LoggableProtoc
     var parentAnnouncesHandshake: Bool { get }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol MultiplexedDatapathFlow<UpperProtocol>: ~Copyable, MultiplexedFlow
 where UpperProtocol: InboundDataLinkage, ParentProtocol: ManyToManyDatapathProtocol {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public typealias MultiplexingPathIdentifier = Int
 @available(Network 0.1.0, *)
@@ -327,7 +316,6 @@ extension MultiplexingPathIdentifier {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 @frozen public enum MultiplexingPathEvent: CustomStringConvertible {
     // During bringup of the path it is possible that the endpoints may have changed
@@ -344,7 +332,6 @@ extension MultiplexingPathIdentifier {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol MultiplexingPath: UpperProtocolHandler {
     associatedtype ParentProtocol: ManyToManyProtocolHandler
@@ -357,7 +344,6 @@ public protocol MultiplexingPath: UpperProtocolHandler {
     func asUpperLinkage() -> LowerProtocol.PairedUpperLinkage
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol MultiplexingDatapathPath<LowerProtocol>: MultiplexingPath
 where LowerProtocol: OutboundDataLinkage, ParentProtocol: ManyToManyDatapathProtocol {}
@@ -1794,7 +1780,6 @@ extension ManyToManyApplicationStreamProtocol where Flow: AutomaticUpperStreamPr
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct MultiplexedStreamFlow<
     ParentProtocol: ManyToManyApplicationStreamProtocol,
@@ -1883,7 +1868,6 @@ public struct MultiplexedStreamFlow<
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol UnidirectionalAbortingStreamFlow: ~Copyable, MultiplexedDatapathFlow,
     OutboundStreamUnidirectionalAbortHandler
@@ -1957,7 +1941,6 @@ extension UnidirectionalAbortingStreamFlow where Self: ~Copyable {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol EarlyDataStreamFlow: ~Copyable, MultiplexedDatapathFlow, OutboundStreamEarlyDataHandler {}
 
@@ -2164,7 +2147,6 @@ extension HeterogeneousManyToManyProtocolHandler where SecondaryFlow: AutomaticU
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct MultiplexedDatagramFlow<
     ParentProtocol: ManyToManyApplicationDatagramProtocol,
@@ -2712,7 +2694,6 @@ extension MultiplexingDatapathPath where Self: AutomaticLowerDatagramProcessing 
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 open class MultiplexingDatagramPath<
     ParentProtocol: ManyToManyOutboundDatagramProtocol,

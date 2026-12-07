@@ -12,7 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol MultipathProtocolHandler<MultipathLowerProtocol>: ~Copyable, ProtocolInstance {
     associatedtype MultipathLowerProtocol: LowerProtocolLinkage
@@ -27,7 +26,6 @@ public protocol MultipathProtocolHandler<MultipathLowerProtocol>: ~Copyable, Pro
     ) throws(NetworkError) -> MultipathLowerProtocol.PairedUpperLinkage
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol DatagramMultipathProtocolHandler: ~Copyable, MultipathProtocolHandler
 where MultipathLowerProtocol: OutboundDatagramLinkage {}

@@ -21,7 +21,6 @@ import BasicContainers
 internal import DequeModule
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum SerializationError: Error, CustomStringConvertible {
     case bufferTooShort
@@ -35,7 +34,6 @@ public enum SerializationError: Error, CustomStringConvertible {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum SerializationResult: CustomStringConvertible, Equatable, Sendable {
     case success(writtenBytes: Int, remainingBytes: Int)
@@ -67,7 +65,6 @@ public enum SerializationResult: CustomStringConvertible, Equatable, Sendable {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum Serializable {
     case uint8(_ value: UInt8)
@@ -138,7 +135,6 @@ public enum Serializable {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 @resultBuilder
 public struct Serializer {
@@ -267,7 +263,6 @@ public struct Serializer {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 @resultBuilder
 public struct SerializeCounter {
@@ -356,7 +351,6 @@ public struct SerializeCounter {
     #endif
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct InPlaceSerializer<Factory: SerializerSpanFactory & ~Copyable & ~Escapable>: ~Escapable, ~Copyable {
     @usableFromInline
@@ -721,7 +715,6 @@ public struct InPlaceSerializer<Factory: SerializerSpanFactory & ~Copyable & ~Es
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct FrameSerializer: ~Copyable {
     private var currentBuffer: NetworkUniqueArray<UInt8>? = nil

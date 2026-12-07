@@ -19,7 +19,6 @@
 /// can represent durations that span several years, its purpose is limited to durations
 /// relevant to networking protocols, which are usually under one hour.
 #if !NETWORK_EMBEDDED
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 #endif
 public struct NetworkDuration: DurationProtocol, Hashable, Equatable, CustomStringConvertible {
@@ -247,7 +246,6 @@ public struct NetworkDuration: DurationProtocol, Hashable, Equatable, CustomStri
 /// 8 bytes. A test makes time deterministic by supplying a scheduler that reports instants of its
 /// own, not by replacing this clock.
 #if !NETWORK_EMBEDDED
-@_spi(Essentials)
 // Availability due to `SwiftNetwork`'s `System.Time` (used by `Instant.systemNow`)
 @available(Network 0.1.0, *)
 #endif

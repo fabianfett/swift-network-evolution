@@ -47,7 +47,6 @@ public enum NAT64PrefixLength: UInt8, Sendable {
 /// Trailing bytes past `length` are always zeroed so that two prefixes with the same
 /// significant bits compare equal regardless of what was in the trailing positions.
 @available(Network 0.1.0, *)
-@_spi(Essentials)
 public struct NAT64Prefix: Hashable, CustomDebugStringConvertible, Sendable {
     /// The prefix length, indicating how many leading bytes of `address` are significant.
     public let length: NAT64PrefixLength

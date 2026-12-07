@@ -17,7 +17,6 @@ import BasicContainers
 internal import DequeModule
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct FrameArray: ~Copyable {
     private var frames: NetworkUniqueDeque<Frame>
@@ -344,7 +343,6 @@ public struct FrameArray: ~Copyable {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension NetworkUniqueDeque where Element: ~Copyable {
     @discardableResult

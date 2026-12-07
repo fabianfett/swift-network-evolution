@@ -27,7 +27,6 @@ internal import Logging
 internal import os
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct QUICDatagramFlow: ~Copyable, AutomaticUpperDatagramProcessing, MultiplexedDatapathFlow {
     public typealias ParentProtocol = QUICConnection

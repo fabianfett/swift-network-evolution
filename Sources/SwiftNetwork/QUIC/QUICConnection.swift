@@ -40,7 +40,6 @@ internal import os
 #endif
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum QUICConnectionState: CaseIterable, CustomStringConvertible {
     case invalid
@@ -170,7 +169,6 @@ public enum QUICConnectionState: CaseIterable, CustomStringConvertible {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public final class QUICConnection: ManyToManyApplicationStreamProtocol,
     ManyToManyApplicationDatagramProtocol, ManyToManyOutboundDatagramProtocol,
@@ -7966,7 +7964,6 @@ extension QUICConnection {
 }
 
 #else
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public final class QUICConnection: ProtocolInstance {
     public private(set) var context: NetworkContext

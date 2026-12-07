@@ -12,7 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum ProtocolCompareMode: CustomStringConvertible {
     case equal  // Full equality
@@ -34,7 +33,6 @@ public enum ProtocolCompareMode: CustomStringConvertible {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol PerProtocolOptions: Equatable {
     func serialize() -> [UInt8]?
@@ -46,7 +44,6 @@ public protocol PerProtocolOptions: Equatable {
     #endif
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public class AbstractProtocolOptions: PerProtocolOptions, Hashable {
     /// The configuration that the options of every protocol carry alongside their per-protocol options.
@@ -283,7 +280,6 @@ public class AbstractProtocolOptions: PerProtocolOptions, Hashable {
     #endif
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public final class ProtocolOptions<P: NetworkProtocol>: AbstractProtocolOptions {
     struct State {

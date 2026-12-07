@@ -30,7 +30,6 @@ internal import os
 /// The most basic kind of protocol, with both an upper protocol and a lower protocol.
 ///
 /// Conform to `OneToOneStreamProtocol`, `OneToOneDatagramProtocol`, or `OneToOneStreamToDatagramProtocol`.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OneToOneProtocolHandler: ~Copyable, OutboundDataHandler, InboundDataHandler, LoggableProtocol {
 
@@ -109,7 +108,6 @@ public protocol OneToOneProtocolHandler: ~Copyable, OutboundDataHandler, Inbound
     var protocolEstablishmentReport: ProtocolEstablishmentReport? { get }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum HandleNetworkEventResult {
     /// The protocol handled and consumed the event, and the system shouldn't automatically pass it on to the next protocol.
@@ -119,7 +117,6 @@ public enum HandleNetworkEventResult {
     case unconsumed
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension OneToOneProtocolHandler where Self: ~Copyable {
     /// Indicates to the upper protocol that this protocol is connected.
@@ -159,7 +156,6 @@ extension OneToOneProtocolHandler where Self: ~Copyable {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OneToOneDatapathProtocol: ~Copyable, OneToOneProtocolHandler
 where UpperProtocol: InboundDataLinkage, LowerProtocol: OutboundDataLinkage {
@@ -176,7 +172,6 @@ where UpperProtocol: InboundDataLinkage, LowerProtocol: OutboundDataLinkage {
 }
 
 /// One-to-one protocol with an upper stream linkage and a lower stream linkage.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OneToOneStreamProtocol: ~Copyable, OneToOneDatapathProtocol
 where UpperProtocol: InboundStreamLinkage, LowerProtocol: OutboundStreamLinkage {
@@ -217,7 +212,6 @@ where UpperProtocol: InboundStreamLinkage, LowerProtocol: OutboundStreamLinkage 
 }
 
 /// One-to-one protocol with an upper stream linkage and a lower datagram linkage.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OneToOneStreamToDatagramProtocol: ~Copyable, OneToOneDatapathProtocol
 where UpperProtocol: InboundStreamLinkage, LowerProtocol: OutboundDatagramLinkage {
@@ -248,7 +242,6 @@ where UpperProtocol: InboundStreamLinkage, LowerProtocol: OutboundDatagramLinkag
 }
 
 /// One-to-one protocol with an upper datagram linkage and a lower datagram linkage.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OneToOneDatagramProtocol: ~Copyable, OneToOneDatapathProtocol
 where UpperProtocol: InboundDatagramLinkage, LowerProtocol: OutboundDatagramLinkage {
@@ -281,7 +274,6 @@ where UpperProtocol: InboundDatagramLinkage, LowerProtocol: OutboundDatagramLink
 
 /// One-to-one protocol with an upper datagram linkage and a lower stream linkage.
 /// Used by tunnel protocols (e.g. MASQUE CONNECT-UDP) that encapsulate datagrams over a stream.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OneToOneDatagramToStreamProtocol: ~Copyable, OneToOneDatapathProtocol
 where UpperProtocol: InboundDatagramLinkage, LowerProtocol: OutboundStreamLinkage {

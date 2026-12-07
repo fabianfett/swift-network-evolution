@@ -18,7 +18,6 @@
 ///
 /// Add conformance to `AutomaticLowerDatagramProcessing` to automatically send and receive
 /// datagrams from lower protocols.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol AutomaticLowerDatagramProcessing: ~Copyable, InboundDatagramHandler {
     var lower: LowerProtocol { get set }
@@ -48,7 +47,6 @@ public protocol AutomaticLowerDatagramProcessing: ~Copyable, InboundDatagramHand
     mutating func handleOutboundRoomAvailable(in eventContext: inout NetworkContext.EventContext)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension AutomaticLowerDatagramProcessing where Self: ~Copyable {
     /// Adds datagrams to the lower send queue.
@@ -94,7 +92,6 @@ extension AutomaticLowerDatagramProcessing where Self: ~Copyable {
 ///
 /// Add conformance to `AutomaticUpperDatagramProcessing` to automatically process datagrams
 /// from upper protocols.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol AutomaticUpperDatagramProcessing: ~Copyable, OutboundDatagramHandler {
     var upper: UpperProtocol { get set }
@@ -125,7 +122,6 @@ public protocol AutomaticUpperDatagramProcessing: ~Copyable, OutboundDatagramHan
 
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension AutomaticUpperDatagramProcessing where Self: ~Copyable {
     /// Adds datagrams to the upper receive queue.
@@ -160,11 +156,9 @@ extension AutomaticUpperDatagramProcessing where Self: ~Copyable {
 
 // MARK: Manual Datagram Processing
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol InboundDatagramHandler: ~Copyable, InboundDataHandler where LowerProtocol: OutboundDatagramLinkage {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OutboundDatagramHandler: ~Copyable, OutboundDataHandler where UpperProtocol: InboundDatagramLinkage {
     mutating func receiveDatagrams(

@@ -30,7 +30,6 @@ import Dispatch
 
 // MARK: - SocketDatagramProtocol
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public final class SocketDatagramProtocol: BottomDatagramProtocol {
     public typealias UpperProtocol = BaseInboundDatagramLinkage
@@ -901,7 +900,6 @@ public final class SocketDatagramProtocol: BottomDatagramProtocol {
 
 // MARK: - SocketStreamProtocol
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public final class SocketStreamProtocol: BottomStreamProtocol {
     public typealias UpperProtocol = BaseInboundStreamLinkage
@@ -2435,7 +2433,6 @@ enum ControlMessages {
 #if !NETWORK_EMBEDDED
 /// SocketProtocolEvent is an event the socket protocols report to the protocol above them: a
 /// notification from the kernel, or an error that doesn't end the flow.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum SocketProtocolEvent: DomainSpecificNetworkProtocolEvent {
     /// A send or receive failed, and the flow goes on. A datagram socket reports this for an

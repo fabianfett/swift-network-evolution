@@ -12,14 +12,12 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum RequestedNetworkMetrics {
     case protocolEstablishmentReports
     case dataTransferSnapshot
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum NetworkMetrics {
     case protocolEstablishmentReports([ProtocolEstablishmentReport])

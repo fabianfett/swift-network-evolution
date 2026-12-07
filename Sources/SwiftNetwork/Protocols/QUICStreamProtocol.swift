@@ -29,11 +29,9 @@ internal import os
 internal import Synchronization
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public typealias QUICProtocol = QUICStreamProtocol
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct QUICStreamProtocol: NetworkProtocol {
     public typealias Options = QUICStreamOptions

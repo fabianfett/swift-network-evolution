@@ -29,7 +29,6 @@ internal import os
 internal import Synchronization
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct DatagramDrops: Equatable, Sendable {
     private var dropRanges: [ClosedRange<Int>]
@@ -72,7 +71,6 @@ public struct DatagramDrops: Equatable, Sendable {
 public typealias BridgeObserveFirstByteHandler = (@Sendable (_ firstByte: UInt8) -> Void)?
 public typealias BridgeObserveFrameHandler = (@Sendable (_ firstByte: UInt8, _ byteCount: Int) -> Void)?
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct BridgeDatagramProtocol: NetworkProtocol {
     public typealias Options = BridgeOptions
@@ -368,7 +366,6 @@ public struct BridgeDatagramProtocol: NetworkProtocol {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension ProtocolOptions<BridgeDatagramProtocol> {
     public var linkDelay: NetworkDuration {
@@ -392,7 +389,6 @@ extension ProtocolOptions<BridgeDatagramProtocol> {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct BridgeStreamProtocol: NetworkProtocol {
     public typealias Options = BridgeOptions

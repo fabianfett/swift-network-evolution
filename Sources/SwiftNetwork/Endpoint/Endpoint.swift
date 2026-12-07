@@ -16,7 +16,6 @@
 import Foundation
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 #if !NETWORK_EMBEDDED
 @dynamicMemberLookup

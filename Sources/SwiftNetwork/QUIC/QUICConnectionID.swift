@@ -37,7 +37,6 @@ enum QUICConnectionIDError: Int {
     case duplicateConnectionIDSet
 }
 // QUICConnectionID is stored as an inline array of 20 bytes for performance reasons.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public typealias QUICConnectionIDStorage = [20 of UInt8]
 
@@ -64,7 +63,6 @@ extension QUICConnectionIDStorage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct QUICConnectionID: Sendable, Equatable, CustomStringConvertible {
     static let maximumSize = 20

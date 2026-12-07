@@ -15,7 +15,6 @@
 /// A unique identifier of a particular protocol instance that has been instantiated and registered
 /// with a NetworkContext.EventContext. Each protocol in the stack will have one of these, and
 /// this type can be used for comparison and hashing.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct InstanceIdentifier: Hashable, Sendable {
 

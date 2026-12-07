@@ -29,7 +29,6 @@ internal import os
 internal import Synchronization
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct CustomLinkProtocol: NetworkProtocol {
     public typealias Options = CustomLinkOptions
@@ -179,7 +178,6 @@ public struct CustomLinkProtocol: NetworkProtocol {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension ProtocolOptions<CustomLinkProtocol> {
     public var tx: (@Sendable (_ bytes: Span<UInt8>) -> Void)? {

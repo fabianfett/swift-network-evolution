@@ -33,7 +33,6 @@ import Dispatch
 internal import Synchronization
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct QUICConnectionProtocol: NetworkProtocol {
 

@@ -30,7 +30,6 @@ internal import Logging
 internal import os
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public enum PathReason: Sendable {
     case none
@@ -156,7 +155,6 @@ public enum PathReason: Sendable {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public enum PathStatus: Sendable, CustomStringConvertible {
 
@@ -180,7 +178,6 @@ enum PathEvaluationError: Error {
     case noInactiveAgents
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct PathProperties: CustomStringConvertible {
 

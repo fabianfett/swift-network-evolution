@@ -12,7 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct DataTransferSnapshot: Equatable {
     public var interfaceIndex: UInt64?

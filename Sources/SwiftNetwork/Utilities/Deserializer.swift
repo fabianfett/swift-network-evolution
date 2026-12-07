@@ -20,7 +20,6 @@ import Foundation
 internal import SwiftSystem
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum DeserializationError: Error, CustomStringConvertible {
     case bufferTooShort
@@ -36,7 +35,6 @@ public enum DeserializationError: Error, CustomStringConvertible {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum DeserializationResult: CustomStringConvertible, Equatable, Sendable {
     case success(parsedBytes: Int, remainingBytes: Int)
@@ -73,7 +71,6 @@ public enum DeserializationResult: CustomStringConvertible, Equatable, Sendable 
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct Deserializer<Factory: DeserializerSpanFactory & ~Copyable & ~Escapable>: ~Copyable, ~Escapable {
     @usableFromInline

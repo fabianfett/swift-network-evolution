@@ -16,7 +16,6 @@
 internal import Synchronization
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol PerProtocolMetadata: ~Copyable, Equatable {
     func isEqual(to: borrowing Self, for: ProtocolCompareMode) -> Bool
@@ -25,7 +24,6 @@ public protocol PerProtocolMetadata: ~Copyable, Equatable {
     #endif
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public class AbstractProtocolMetadata: PerProtocolMetadata {
     public static func == (lhs: AbstractProtocolMetadata, rhs: AbstractProtocolMetadata) -> Bool {
@@ -57,7 +55,6 @@ public class AbstractProtocolMetadata: PerProtocolMetadata {
     #endif
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public final class ProtocolMetadata<P: NetworkProtocol>: AbstractProtocolMetadata, @unchecked Sendable {
     private let lock = NetworkMutex(())
@@ -162,7 +159,6 @@ public final class ProtocolMetadata<P: NetworkProtocol>: AbstractProtocolMetadat
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension ProtocolMetadata where P.Metadata: Copyable {
     /// A copy of the per-protocol metadata. Non-copyable metadata is reached through

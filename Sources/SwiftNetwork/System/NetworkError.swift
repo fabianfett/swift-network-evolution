@@ -35,7 +35,6 @@ internal import os
 ///   all considered `excessiveLoad`.
 ///
 /// See `NetworkPOSIXError` and `HTTP2Error` as two examples of `NetworkDomainSpecificError`.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol NetworkDomainSpecificError: Error, Sendable, CustomStringConvertible {
     static var domain: NetworkError.Domain { get }
@@ -54,7 +53,6 @@ public protocol NetworkDomainSpecificError: Error, Sendable, CustomStringConvert
 /// An abstract error is initialized from a category. It is useful when an app wants to
 /// emit an error that protocols can translate into different error codes — for example,
 /// HTTP/2 `ENHANCE_YOUR_CALM` versus `H3_EXCESSIVE_LOAD`.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct NetworkError: Error, Sendable, Hashable, CustomStringConvertible {
     private let domain: Domain?
@@ -145,7 +143,6 @@ extension NetworkError.Domain: Codable {}
 extension NetworkError.CommonCategory: Codable {}
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct NetworkPOSIXError: NetworkDomainSpecificError {
     public static var domain: NetworkError.Domain { .init(rawValue: "POSIX") }

@@ -17,7 +17,6 @@ import BasicContainers
 internal import DequeModule
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct PathFlow: CustomDebugStringConvertible, Equatable {
 

@@ -402,7 +402,6 @@ struct ProtocolEventManagerState: ~Copyable {
     init() {}
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct ProtocolEventManager: ~Copyable {
     var contextIndex: NetworkStateIndex

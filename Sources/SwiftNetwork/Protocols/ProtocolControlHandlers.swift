@@ -13,7 +13,6 @@
 //===----------------------------------------------------------------------===//
 
 /// A protocol closer to the app, with a linkage to a lower protocol toward the network.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol UpperProtocolHandler<LowerProtocol>: ~Copyable, ProtocolInstance {
     associatedtype LowerProtocol: LowerProtocolLinkage
@@ -43,7 +42,6 @@ public protocol UpperProtocolHandler<LowerProtocol>: ~Copyable, ProtocolInstance
 }
 
 /// A protocol closer to the network, with a linkage to an upper protocol toward the app.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol LowerProtocolHandler<UpperProtocol>: ~Copyable, ProtocolInstance {
     associatedtype UpperProtocol: UpperProtocolLinkage

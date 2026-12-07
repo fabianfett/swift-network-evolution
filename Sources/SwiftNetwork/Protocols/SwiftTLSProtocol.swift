@@ -50,7 +50,6 @@ internal import SwiftSystem
 #endif
 
 #if !NETWORK_PRIVATE
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public typealias TLSProtocol = SwiftTLSProtocol
 #endif
@@ -67,7 +66,6 @@ private let swiftTLSRecordSuccessErrorCode = 0
 #endif
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct SwiftTLSProtocol: NetworkProtocol {
     public typealias Options = SwiftTLSProtocolOptions
@@ -81,6 +79,7 @@ public struct SwiftTLSProtocol: NetworkProtocol {
         #if EXPORT_SWIFTTLS
         private typealias SwiftTLSOptionsStorage = SwiftTLSOptions
 
+        @_spi(ProtocolProvider) // Kept SPI: exposes an SPI type of SwiftTLS.
         public var tlsOptions: SwiftTLSOptions {
             get { _tlsOptions }
             set { _tlsOptions = newValue }
@@ -212,6 +211,7 @@ public struct SwiftTLSProtocol: NetworkProtocol {
             self._metadata = tlsMetadata
         }
 
+        @_spi(ProtocolProvider) // Kept SPI: exposes an SPI type of SwiftTLS.
         public var tlsMetadata: SwiftTLS.SwiftTLSMetadata {
             get { _metadata }
             set { _metadata = newValue }
@@ -219,6 +219,7 @@ public struct SwiftTLSProtocol: NetworkProtocol {
 
         /// Derives exporter key material bound to this connection, per RFC 8446 section 7.5.
         /// Key material stays a CryptoKit `SymmetricKey` throughout.
+        @_spi(ProtocolProvider) // Kept SPI: exposes an SPI type of SwiftTLS.
         public var exporter: SwiftTLS.SwiftTLSExporter? { _metadata.exporter }
 
         public func isEqual(to other: SwiftTLSMetadata, for: ProtocolCompareMode) -> Bool { true }
@@ -1397,7 +1398,6 @@ public struct SwiftTLSProtocol: NetworkProtocol {
 extension SwiftTLSProtocol.SwiftTLSProtocolOptions: Sendable {}
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension ProtocolOptions<SwiftTLSProtocol> {
     /// The TLS options, as a value. Change them with `modifyPerProtocolOptions`.
@@ -1428,7 +1428,6 @@ enum SwiftTLSError: Int, Error, CustomStringConvertible {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct SwiftTLSOptions {
     @frozen public enum EncryptionLevel: CustomDebugStringConvertible {

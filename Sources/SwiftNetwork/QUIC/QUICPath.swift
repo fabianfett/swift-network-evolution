@@ -137,7 +137,6 @@ struct BandwidthDelayProduct {
     var timestamp: NetworkClock.Instant = .zero
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public final class QUICPath: MultiplexingDatagramPath<
     QUICConnection,

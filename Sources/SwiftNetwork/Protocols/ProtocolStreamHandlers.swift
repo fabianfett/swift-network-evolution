@@ -31,7 +31,6 @@ internal import os
 ///
 /// Add conformance to `AutomaticLowerStreamProcessing` to automatically send and receive
 /// stream data from lower protocols.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol AutomaticLowerStreamProcessing: ~Copyable, InboundStreamHandler {
     var lower: LowerProtocol { get set }
@@ -56,7 +55,6 @@ public protocol AutomaticLowerStreamProcessing: ~Copyable, InboundStreamHandler 
     mutating func serviceLowerReceiveQueue(in eventContext: inout NetworkContext.EventContext)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension AutomaticLowerStreamProcessing where Self: ~Copyable {
     /// Adds stream data to the lower send queue.
@@ -98,7 +96,6 @@ extension AutomaticLowerStreamProcessing where Self: ~Copyable {
 ///
 /// Add conformance to `AutomaticUpperStreamProcessing` to automatically process stream data
 /// from upper protocols.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol AutomaticUpperStreamProcessing: ~Copyable, OutboundStreamHandler {
     var upper: UpperProtocol { get set }
@@ -136,7 +133,6 @@ public protocol AutomaticUpperStreamProcessing: ~Copyable, OutboundStreamHandler
     mutating func upperReceiveQueueDrainedBytes(_ bytes: Int, in eventContext: inout NetworkContext.EventContext)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension AutomaticUpperStreamProcessing where Self: ~Copyable {
     /// Adds stream data to the upper receive queue.
@@ -171,7 +167,6 @@ extension AutomaticUpperStreamProcessing where Self: ~Copyable {
 
 // MARK: Manual Stream Processing
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol InboundStreamHandler: ~Copyable, InboundDataHandler where LowerProtocol: OutboundStreamLinkage {
     mutating func handleInboundAbortedEvent(
@@ -186,7 +181,6 @@ public protocol InboundStreamHandler: ~Copyable, InboundDataHandler where LowerP
     )
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OutboundStreamHandler: ~Copyable, OutboundDataHandler where UpperProtocol: InboundStreamLinkage {
     mutating func receiveStreamData(
@@ -209,7 +203,6 @@ public protocol OutboundStreamHandler: ~Copyable, OutboundDataHandler where Uppe
 // MARK: Unidirectional Stream Aborting
 
 // Conform to this protocol to support unidirectional aborts
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OutboundStreamUnidirectionalAbortHandler: ~Copyable, OutboundStreamHandler {
     mutating func abortInbound(
@@ -227,7 +220,6 @@ public protocol OutboundStreamUnidirectionalAbortHandler: ~Copyable, OutboundStr
 // MARK: Sending Early Data
 
 // Conform to this protocol to support sending early data
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OutboundStreamEarlyDataHandler: ~Copyable, OutboundStreamHandler {
     mutating func sendEarlyStreamData(

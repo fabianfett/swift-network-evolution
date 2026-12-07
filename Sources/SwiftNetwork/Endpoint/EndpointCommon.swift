@@ -20,7 +20,6 @@ func redactedHash(_ value: String) -> String {
 }
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct EndpointEqualityFlags: OptionSet, Sendable {
     public init(rawValue: Self.RawValue) {
@@ -124,7 +123,6 @@ protocol EndpointProtocol: CustomStringConvertible {
     func serialize() -> [UInt8]?
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct EndpointCommon: Equatable, Hashable {
     var interface: Interface?
@@ -206,7 +204,6 @@ extension EndpointCommon: Sendable {}
 ///
 /// Embedded Swift does not support key paths, so that build gets explicit
 /// forwarding accessors below instead of the `dynamicMember` subscript.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 #if !NETWORK_EMBEDDED
 @dynamicMemberLookup
@@ -216,7 +213,6 @@ public protocol EndpointCommonProtocol: Hashable, Equatable {
 }
 
 #if !NETWORK_EMBEDDED
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension EndpointCommonProtocol {
     public subscript<Value>(dynamicMember keyPath: WritableKeyPath<EndpointCommon, Value>) -> Value {

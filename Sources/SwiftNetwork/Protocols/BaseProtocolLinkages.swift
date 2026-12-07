@@ -33,7 +33,6 @@ internal import Logging
 internal import os
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseDatagramLinkageFamily: DatagramLinkageFamily {
     public typealias Upper = BaseInboundDatagramLinkage
@@ -42,7 +41,6 @@ public struct BaseDatagramLinkageFamily: DatagramLinkageFamily {
     public typealias InboundFlow = BaseInboundDatagramFlowLinkage
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseStreamLinkageFamily: StreamLinkageFamily {
     public typealias Upper = BaseInboundStreamLinkage
@@ -51,7 +49,6 @@ public struct BaseStreamLinkageFamily: StreamLinkageFamily {
     public typealias InboundFlow = BaseInboundStreamFlowLinkage
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseInboundDatagramLinkage: InboundDatagramLinkage {
     enum ProtocolType {
@@ -302,7 +299,6 @@ public struct BaseInboundDatagramLinkage: InboundDatagramLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseOutboundDatagramLinkage: OutboundDatagramLinkage {
     enum ProtocolType {
@@ -907,7 +903,6 @@ public struct BaseOutboundDatagramLinkage: OutboundDatagramLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseDatagramListenerLinkage: DatagramListenerLinkage {
     enum ProtocolType {
@@ -1193,7 +1188,6 @@ public struct BaseDatagramListenerLinkage: DatagramListenerLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseInboundDatagramFlowLinkage: InboundDatagramFlowLinkage {
     enum ProtocolType {
@@ -1351,7 +1345,6 @@ public struct BaseInboundDatagramFlowLinkage: InboundDatagramFlowLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseDatagramMultipathLinkage: DatagramMultipathLinkage {
     enum ProtocolType {
@@ -1445,7 +1438,6 @@ public struct BaseDatagramMultipathLinkage: DatagramMultipathLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseInboundStreamLinkage: InboundStreamLinkage {
     enum ProtocolType {
@@ -1703,7 +1695,6 @@ public struct BaseInboundStreamLinkage: InboundStreamLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseOutboundStreamLinkage: OutboundStreamLinkage {
     enum ProtocolType {
@@ -2395,7 +2386,6 @@ public struct BaseOutboundStreamLinkage: OutboundStreamLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseStreamListenerLinkage: StreamListenerLinkage {
     enum ProtocolType {
@@ -2680,7 +2670,6 @@ public struct BaseStreamListenerLinkage: StreamListenerLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct BaseInboundStreamFlowLinkage: InboundStreamFlowLinkage {
     enum ProtocolType {
@@ -2884,7 +2873,6 @@ extension SwiftTLSRecordStreamInstance {
 }
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 // The storage owns every framework protocol instance and hands out the linkages that reach them.
 // It is `open` so a module outside the framework can subclass it and add factories for its own
@@ -3220,7 +3208,6 @@ open class BaseNetworkProtocolStorage {
 #if !NETWORK_NO_SWIFT_QUIC
 // Builds the linkage that wraps a QUIC object. The QUIC implementation reaches its upper and lower
 // protocols through these, and a module outside the framework gets them by wrapping the result.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension BaseOutboundStreamLinkage {
     internal init(quicConnection: QUICConnection, flow: MultiplexedFlowIdentifier, identifier: InstanceIdentifier) {
@@ -3250,7 +3237,6 @@ extension BaseOutboundDatagramLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension BaseOutboundDatagramLinkage {
     public init(quicConnection: QUICConnection, datagramFlow: MultiplexedFlowIdentifier, identifier: InstanceIdentifier)
@@ -3261,7 +3247,6 @@ extension BaseOutboundDatagramLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension BaseInboundDatagramLinkage {
     public init(quicPath: QUICPath) {

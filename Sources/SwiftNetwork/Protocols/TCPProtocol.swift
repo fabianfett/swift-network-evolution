@@ -34,7 +34,6 @@ enum MultipathVersion: UInt8 {
     case version_1 = 1
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct TCPProtocol: NetworkProtocol {
     public typealias Options = TCPOptions
@@ -436,7 +435,6 @@ public struct TCPProtocol: NetworkProtocol {
     static public func options() -> ProtocolOptions<TCPProtocol> { TCPProtocol.definition.protocolOptions() }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension ProtocolOptions<TCPProtocol> {
     public var reduceBuffering: Bool {

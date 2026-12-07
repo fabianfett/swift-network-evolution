@@ -14,7 +14,6 @@
 
 // MARK: - DeserializerSpanFactory
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol DeserializerSpanFactory: ~Copyable, ~Escapable {
     /// Returns the next span from the factory.
@@ -28,7 +27,6 @@ public protocol DeserializerSpanFactory: ~Copyable, ~Escapable {
 /// A factory that stores no spans.
 ///
 /// Use this factory when initializing a `Deserializer` directly from a `RawSpan`.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct EmptySpanFactory: ~Escapable, DeserializerSpanFactory {
     @_lifetime(immortal)
@@ -46,7 +44,6 @@ public struct EmptySpanFactory: ~Escapable, DeserializerSpanFactory {
 
 // `EmptySpanFactory` also serves as the placeholder factory for `InPlaceSerializer`
 // when it is constructed directly from a single span, bypassing Span factories for the fast path.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension EmptySpanFactory: SerializerSpanFactory {
     @_lifetime(&self)
@@ -57,7 +54,6 @@ extension EmptySpanFactory: SerializerSpanFactory {
 
 // MARK: - SerializerSpanFactory
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol SerializerSpanFactory: ~Copyable, ~Escapable {
     /// Returns the next mutable span from the factory.
@@ -71,7 +67,6 @@ public protocol SerializerSpanFactory: ~Copyable, ~Escapable {
 /// A factory that stores a single mutable span.
 ///
 /// Use this factory when initializing a `Serializer` directly from a `MutableRawSpan`.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct SingleMutableSpanFactory: ~Copyable, ~Escapable, SerializerSpanFactory {
     @usableFromInline
@@ -105,7 +100,6 @@ public struct SingleMutableSpanFactory: ~Copyable, ~Escapable, SerializerSpanFac
 ///
 /// Provides each frame's bytes as a span and optionally claims consumed bytes from each frame.
 /// Walks the frames in a `FrameArray`.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct FrameArraySpanFactory: ~Copyable, ~Escapable, DeserializerSpanFactory {
     private var frameArray: FrameArray

@@ -34,46 +34,36 @@ internal import os
 internal import Synchronization
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol NetworkFixedWidthInteger: FixedWidthInteger {
     init(bigEndian: Self)
     var bigEndian: Self { get }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension UInt8: NetworkFixedWidthInteger {}
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension UInt16: NetworkFixedWidthInteger {}
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension UInt32: NetworkFixedWidthInteger {}
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension UInt64: NetworkFixedWidthInteger {}
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension Int8: NetworkFixedWidthInteger {}
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension Int16: NetworkFixedWidthInteger {}
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension Int32: NetworkFixedWidthInteger {}
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension Int64: NetworkFixedWidthInteger {}
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol ConnectionProtocol: Identifiable, Hashable {
     associatedtype ApplicationProtocolType: NetworkProtocolOptions
@@ -81,12 +71,10 @@ public protocol ConnectionProtocol: Identifiable, Hashable {
 
 /// Types that conform to NetworkProtocolOptions can be used
 /// when configuring protocol stacks.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol NetworkMetadataProtocol {
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol NetworkProtocolOptions: Sendable {
     associatedtype BelowProtocol
@@ -111,13 +99,11 @@ extension NetworkProtocolOptions {
 
 /// Types that conform to ConnectionStorage can be used as additional storage within
 /// a connection.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol ConnectionStorage {
     init()
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct DefaultProtocolStorage: ConnectionStorage, Sendable {
     public init() {}
@@ -125,7 +111,6 @@ public struct DefaultProtocolStorage: ConnectionStorage, Sendable {
 
 /// Types that conform to OneToOneProtocol are allowed to be the top protocol
 /// in a network protocol stack for non-multiplexed connections.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol OneToOneProtocol: NetworkProtocolOptions {
 }
@@ -136,19 +121,16 @@ public protocol OneToOneProtocol: NetworkProtocolOptions {
 /// Generally network protocols conforming to this type will not directly expose
 /// send or receive methods. Instead, they expose methods to open
 /// and listen for multiplexed Subconnections which can send and receive.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol MultiplexProtocol: NetworkProtocolOptions {
 }
 
 /// Types that conform to the StreamProtocol protocol expose methods for
 /// sending and receiving byte streams.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol StreamProtocol: OneToOneProtocol {
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension StreamProtocol {
 }
@@ -156,7 +138,6 @@ extension StreamProtocol {
 /// Types that conform to MessageProtocol send and receive messages.
 /// The conforming type is responsible for specifying its message-specific
 /// metadata.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol MessageProtocol: OneToOneProtocol {
     associatedtype ContentType
@@ -164,14 +145,12 @@ public protocol MessageProtocol: OneToOneProtocol {
 
 /// Types that conform to DatagramProtocol send and receive messages
 /// with minimal or no metadata, usually constrained to a fixed maximum size.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol DatagramProtocol: MessageProtocol {
 }
 
 /// A resultBuilder for specifying and configuring protocol stacks in
 /// a declarative way
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 @resultBuilder
 public struct ProtocolStackBuilder<ApplicationProtocol: NetworkProtocolOptions> {
@@ -182,7 +161,6 @@ public struct ProtocolStackBuilder<ApplicationProtocol: NetworkProtocolOptions> 
 
 /// Types that conform to the NWParametersProvider protocol can be used to
 /// generate an NWParameters.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol ParametersProvider {
     /// The generated NWParameters.
@@ -341,7 +319,6 @@ public protocol ParametersProvider {
     func parallelConnectionAttemptsProhibited(_ val: Bool) -> Self
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension ParametersProvider {
     /// Require an interface when connecting, listening, and browsing.
@@ -586,7 +563,6 @@ extension ParametersProvider {
 }
 
 /// An extension for Parameters that supports chainable configuration.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension Parameters: ParametersProvider {
     public var parameters: Parameters {
@@ -600,7 +576,6 @@ extension Parameters: ParametersProvider {
 }
 
 /// Send and receive unreliable datagrams over QUIC via RFC 9221
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct QUICDatagram: DatagramProtocol {
     public typealias ContentType = [UInt8]
@@ -627,7 +602,6 @@ public struct QUICDatagram: DatagramProtocol {
 /// The system definition of the Transport Layer Security (TLS) protocol.
 ///
 /// Supports sending and receiving encrypted byte streams.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct TLS: StreamProtocol, Sendable {
     private var trustedRawPublicKeyCertificates: [[UInt8]]?
@@ -735,7 +709,6 @@ public struct TLS: StreamProtocol, Sendable {
     ///         }
     ///     }
     /// ```
-    @_spi(ProtocolProvider)
     public func customOptions(_ handler: @Sendable @escaping (ProtocolOptions<SwiftTLSProtocol>) -> Void) -> Self {
         var mutableSelf = self
         mutableSelf.customOptionsHandlers.append(handler)
@@ -746,7 +719,6 @@ public struct TLS: StreamProtocol, Sendable {
 /// The system definition of the Transmission Control Protocol (TCP).
 ///
 /// Supports sending and receiving byte streams.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct TCP: StreamProtocol, Sendable {
     private var noDelay: Bool?
@@ -1017,7 +989,6 @@ public struct TCP: StreamProtocol, Sendable {
 }
 
 #if !NETWORK_EMBEDDED
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct DatagramBridge: DatagramProtocol {
     public typealias ContentType = Void
@@ -1038,7 +1009,6 @@ public struct DatagramBridge: DatagramProtocol {
 #endif
 
 #if !NETWORK_EMBEDDED
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct StreamBridge: StreamProtocol {
     public typealias ContentType = Void
@@ -1058,7 +1028,6 @@ public struct StreamBridge: StreamProtocol {
 }
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct CustomLink: StreamProtocol {
     public typealias ContentType = Void
@@ -1122,7 +1091,6 @@ public struct CustomLink: StreamProtocol {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct NoTransport: StreamProtocol {
     public enum BelowProtocol: Sendable {
@@ -1168,7 +1136,6 @@ public struct NoTransport: StreamProtocol {
 /// Conforms to MultiplexProtocol,
 /// exposing configuration for a multiplexing instance of QUIC, which
 /// in turn exposes the ability to handle multiple streams of data over QUIC.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct QUIC: MultiplexProtocol, @unchecked Sendable {
     private var alpn: [String]
@@ -1466,7 +1433,6 @@ public struct QUIC: MultiplexProtocol, @unchecked Sendable {
 /// Connections using QUICStream have a similar stream interface to TLS and TCP.
 ///
 /// > Note: This type is not intended to be inserted into the protocol stack manually; it is vended by connections that use QUIC.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct QUICStream: StreamProtocol {
     public let belowProtocol: Void
@@ -1488,7 +1454,6 @@ public struct QUICStream: StreamProtocol {
 /// The system definition of the User Datagram Protocol (UDP).
 ///
 /// UDP supports sending and receiving datagrams.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct UDP: DatagramProtocol, @unchecked Sendable {
     public typealias ContentType = [UInt8]
@@ -1532,7 +1497,6 @@ public struct UDP: DatagramProtocol, @unchecked Sendable {
 ///
 /// > Note: Specifying IP is optional, and need only be included in a
 /// protocol stack when configuring IP options.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct IP: NetworkProtocolOptions {
     public enum BelowProtocol: Sendable {
@@ -1667,14 +1631,12 @@ public struct IP: NetworkProtocolOptions {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension DatagramProtocol {
 }
 
 // An opaque class that is responsible for creating and configuring NWParameters based on
 /// the parameterized protocol stack.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct ParametersBuilder<Top: NetworkProtocolOptions>: ParametersProvider {
     public var parameters: Parameters
@@ -1717,7 +1679,6 @@ public struct ParametersBuilder<Top: NetworkProtocolOptions>: ParametersProvider
 /// A connection handles establishment of any transport, security, and application-level protocols
 /// required to transmit and receive user data. Connections may make multiple establishment
 /// attempts before the connection is ready.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public final class NetworkConnection<ApplicationProtocol: NetworkProtocolOptions>: NetworkChannel<ApplicationProtocol>,
     @unchecked Sendable
@@ -1795,7 +1756,6 @@ public final class NetworkConnection<ApplicationProtocol: NetworkProtocolOptions
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public class NetworkChannelBase: EndpointFlowParent {
     public enum State: Equatable, Sendable {
@@ -1974,7 +1934,6 @@ public class NetworkChannelBase: EndpointFlowParent {
 ///
 /// The interface exposed by this type (and any derived classes) is dependent on the
 /// generic ApplicationProtocol parameter.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public class NetworkChannel<ApplicationProtocol: NetworkProtocolOptions>: NetworkChannelBase,
     CustomDebugStringConvertible, @unchecked Sendable
@@ -2116,18 +2075,15 @@ public class NetworkChannel<ApplicationProtocol: NetworkProtocolOptions>: Networ
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension NetworkChannel: ConnectionProtocol {
     public typealias ApplicationProtocolType = ApplicationProtocol
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension NetworkChannel: Identifiable, Hashable {
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension NetworkConnection where ApplicationProtocol: OneToOneProtocol {
     internal convenience init(kind: Kind, to endpoint: Endpoint, using parameters: Parameters, uuid: SystemUUID) {
@@ -2212,7 +2168,6 @@ extension NetworkConnection where ApplicationProtocol: OneToOneProtocol {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension NetworkConnection where ApplicationProtocol: MultiplexProtocol {
     internal convenience init(to endpoint: Endpoint, using parameters: Parameters, uuid: SystemUUID) {
@@ -2253,7 +2208,6 @@ extension NetworkConnection where ApplicationProtocol: MultiplexProtocol {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension QUIC {
     public final class Stream<ApplicationProtocol: NetworkProtocolOptions>: NetworkChannel<ApplicationProtocol>,
@@ -2367,7 +2321,6 @@ extension QUIC {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension NetworkConnection where ApplicationProtocol == QUIC {
     private enum ConnectionEvent {
@@ -2430,7 +2383,6 @@ extension NetworkConnection where ApplicationProtocol == QUIC {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension NetworkConnection where ApplicationProtocol == QUIC {
     /// Builds and binds the application protocol for one stream the peer opened.
@@ -2496,12 +2448,10 @@ extension NetworkConnection where ApplicationProtocol == QUIC {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension NetworkChannel where ApplicationProtocol: MessageProtocol {
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension NetworkChannel where ApplicationProtocol: StreamProtocol {
     public struct StreamMessage: Sendable {
@@ -2653,7 +2603,6 @@ extension NetworkChannel where ApplicationProtocol: StreamProtocol {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension NetworkChannel where ApplicationProtocol: DatagramProtocol {
     public struct DatagramMessage: Sendable {

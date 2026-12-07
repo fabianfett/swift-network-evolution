@@ -30,7 +30,6 @@ internal import os
 /// Top protocols sit at the top of a stack and have only a lower protocol.
 ///
 /// Conform to `TopStreamProtocol` or `TopDatagramProtocol`.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol TopProtocolHandler<LinkageType>: ~Copyable, InboundDataHandler {
     /// The upper linkage type that represents this protocol to the protocol below it.
@@ -59,7 +58,6 @@ public protocol TopProtocolHandler<LinkageType>: ~Copyable, InboundDataHandler {
     func handleNetworkProtocolEvent(_ event: NetworkProtocolEvent, in eventContext: inout NetworkContext.EventContext)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol TopDatapathProtocol: ~Copyable, TopProtocolHandler
 where LinkageType.PairedLowerLinkage == LowerProtocol {
@@ -75,7 +73,6 @@ where LinkageType.PairedLowerLinkage == LowerProtocol {
     func handleOutboundRoomAvailableEvent(in eventContext: inout NetworkContext.EventContext)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension TopProtocolHandler where Self: ~Copyable {
     /// Requests that the lower protocol start connecting.
@@ -172,7 +169,6 @@ extension TopProtocolHandler where Self: ~Copyable {
 }
 
 /// Top protocol with a lower stream linkage.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol TopStreamProtocol: ~Copyable, TopDatapathProtocol, InboundStreamHandler
 where LinkageType: InboundStreamLinkage {
@@ -187,7 +183,6 @@ where LinkageType: InboundStreamLinkage {
     func handleOutboundAbortedEvent(error: NetworkError?, in eventContext: inout NetworkContext.EventContext)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension TopStreamProtocol where Self: ~Copyable {
     /// Receives stream data from the lower protocol.
@@ -266,14 +261,12 @@ extension TopStreamProtocol where Self: ~Copyable {
 }
 
 /// Top protocol with a lower datagram linkage.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol TopDatagramProtocol: ~Copyable, TopDatapathProtocol, InboundDatagramHandler
 where LinkageType: InboundDatagramLinkage {
 
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension TopDatagramProtocol where Self: ~Copyable, Self: ~Copyable {
     /// Receives datagrams from the lower protocol.

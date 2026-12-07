@@ -21,7 +21,6 @@ internal import SwiftSystem
 private let truncationZeroBlockByteCount = 64
 private let truncationZeroBlockLimit = 64
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 @resultBuilder
 public struct StreamDeserializationBuilder<
@@ -70,7 +69,6 @@ public struct StreamDeserializationBuilder<
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol StreamDeserializerState: ~Copyable {
 
@@ -83,7 +81,6 @@ public protocol StreamDeserializerState: ~Copyable {
     init()
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct StreamDeserializer<
     T: ~Copyable,
@@ -676,13 +673,11 @@ extension StreamDeserializer where Factory: ~Copyable & ~Escapable, T: StreamDes
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public typealias FrameArrayStreamDeserializer<T: StreamDeserializerState & ~Copyable> = StreamDeserializer<
     T, T.StateMachineStepIdentifier, FrameArraySpanFactory
 >
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public typealias SpanStreamDeserializer<T: StreamDeserializerState & ~Copyable> = StreamDeserializer<
     T, T.StateMachineStepIdentifier, EmptySpanFactory

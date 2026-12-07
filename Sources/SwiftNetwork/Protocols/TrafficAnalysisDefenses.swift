@@ -15,7 +15,6 @@
 #if !NETWORK_EMBEDDED
 
 /// Padding and chaff against traffic analysis. Off by default; only Swift QUIC implements them.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct TrafficAnalysisDefenses: Sendable, Equatable {
     /// Sizes are capped at what the path can carry.

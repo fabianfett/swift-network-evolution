@@ -39,7 +39,6 @@ internal import os
 /// a stack conform to `UpperProtocolHandler` or `LowerProtocolHandler`.
 ///
 /// For data handling, see `ProtocolDatagramHandlers` and `ProtocolStreamHandlers`.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ProtocolInstance: ~Copyable {
 
@@ -140,7 +139,6 @@ extension ProtocolInstance where Self: ~Copyable {
 // MARK: Timer Schedulable
 
 /// Indicates that a network protocol can be scheduled using a timer.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol TimerSchedulable: ~Copyable, ProtocolInstance {
     /// Handles a wakeup from a timer.
@@ -191,13 +189,11 @@ extension TimerSchedulable {
 
 // MARK: Loggable Protocol
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol LoggableProtocol: ~Copyable, ProtocolInstance {
     var log: NetworkLoggerState { get set }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct NetworkLoggerState: ~Copyable {
     public var logPrefix: String
@@ -363,11 +359,9 @@ internal struct ProtocolInstanceBox<Instance: AnyObject>: Hashable {
 
 /// Mark on protocols to allow them to be represented as their own linkage types
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ProtocolInstanceAsLinkage: ProtocolInstance, AnyObject, ProtocolLinkage {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension ProtocolInstanceAsLinkage {
 
@@ -382,7 +376,6 @@ extension ProtocolInstanceAsLinkage {
 
 // MARK: Protocol Instance Errors
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum ProtocolInstanceError: Error {
     case invalidUpperProtocol
@@ -390,7 +383,6 @@ public enum ProtocolInstanceError: Error {
     case invalidNewFlowLinkage
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension Parameters {
     public func applicationOptions(for instance: InstanceIdentifier) -> ProtocolStack.ApplicationProtocol? {

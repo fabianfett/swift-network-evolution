@@ -27,7 +27,6 @@ internal import Logging
 internal import os
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum TransportParameterTypes: UInt64, CaseIterable {
     case originalDCID = 0
@@ -773,7 +772,6 @@ enum TransportParameter: Equatable {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct TransportParameters: PrefixedLoggable {
     var log: LogPrefixer

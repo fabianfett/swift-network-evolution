@@ -12,7 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol InboundFlowHandler: ~Copyable, UpperProtocolHandler {
     func handleNewInboundFlowEvent(
@@ -23,7 +22,6 @@ public protocol InboundFlowHandler: ~Copyable, UpperProtocolHandler {
     )
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ListenerHandler: ~Copyable, LowerProtocolHandler where UpperProtocol: InboundFlowLinkage {
     associatedtype Flow: ~Copyable, LowerProtocolHandler
@@ -44,17 +42,14 @@ public protocol ListenerHandler: ~Copyable, LowerProtocolHandler where UpperProt
     ) throws(NetworkError) -> Flow.UpperProtocol.PairedLowerLinkage
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol DatagramListenerHandler: ~Copyable, ListenerHandler
 where UpperProtocol.DataLinkage: OutboundDatagramLinkage {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol StreamListenerHandler: ~Copyable, ListenerHandler
 where UpperProtocol: InboundStreamFlowLinkage {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol HeterogeneousListenerHandler: ~Copyable, ListenerHandler {
     associatedtype SecondaryUpperProtocol: InboundFlowLinkage

@@ -33,7 +33,6 @@ internal import os
 internal import Synchronization
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct TimerReference: Equatable, Hashable {
 
@@ -58,7 +57,6 @@ public struct TimerReference: Equatable, Hashable {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol NetworkContextProtocol: AnyObject, Hashable {
     init(identifier: String)
@@ -68,7 +66,6 @@ public protocol NetworkContextProtocol: AnyObject, Hashable {
     func barrierAsync(_ block: @escaping () -> Void)
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public final class NetworkContext: NetworkContextProtocol, @unchecked Sendable {
     public func hash(into hasher: inout Hasher) {
@@ -464,7 +461,6 @@ extension NetworkContext {
         _eventContext.assert()
     }
 
-    @_spi(Essentials)
     public func assertExternal() {
         if _eventContext.schedulerIsDefault {
             dispatchPrecondition(condition: .notOnQueue(queue))

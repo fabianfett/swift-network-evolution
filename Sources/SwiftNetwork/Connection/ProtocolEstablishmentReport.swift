@@ -12,7 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum ClientAccurateECNState: UInt32, Equatable, Sendable {
     case ecnInvalid = 0
@@ -27,7 +26,6 @@ public enum ClientAccurateECNState: UInt32, Equatable, Sendable {
     case ecnNegotiationSuccessECTBleachingDetected = 9  // TCP only
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum ServerAccurateECNState: UInt32, Equatable, Sendable {
     case ecnInvalid = 0
@@ -58,7 +56,6 @@ enum ProtocolEstablishmentSource: Equatable, Sendable {
     #endif
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct ProtocolEstablishmentReport: Equatable, Sendable {
     var source: ProtocolEstablishmentSource? = nil

@@ -12,7 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol InboundDataHandler: ~Copyable, UpperProtocolHandler {
     mutating func handleInboundDataAvailableEvent(
@@ -25,6 +24,5 @@ public protocol InboundDataHandler: ~Copyable, UpperProtocolHandler {
     )
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OutboundDataHandler: ~Copyable, LowerProtocolHandler {}

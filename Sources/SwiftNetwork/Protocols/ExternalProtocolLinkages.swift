@@ -47,7 +47,6 @@ internal import os
 // every `external` case in `BaseProtocolLinkages.swift`, is compiled out for that configuration.
 #if !NETWORK_EMBEDDED
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalProtocolLinkage: AnyObject {
     var identifier: InstanceIdentifier { get }
@@ -55,7 +54,6 @@ public protocol ExternalProtocolLinkage: AnyObject {
 
 // MARK: - Upper linkages
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalUpperProtocolLinkage: ExternalProtocolLinkage {
     func handleConnectedEvent(for instance: InstanceIdentifier, in eventContext: inout NetworkContext.EventContext)
@@ -71,7 +69,6 @@ public protocol ExternalUpperProtocolLinkage: ExternalProtocolLinkage {
     )
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalInboundDataLinkage: ExternalUpperProtocolLinkage {
     func handleInboundDataAvailableEvent(
@@ -84,7 +81,6 @@ public protocol ExternalInboundDataLinkage: ExternalUpperProtocolLinkage {
     )
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalInboundDatagramLinkage: ExternalInboundDataLinkage {
     func invokeAttachLowerProtocol(
@@ -96,7 +92,6 @@ public protocol ExternalInboundDatagramLinkage: ExternalInboundDataLinkage {
     ) throws(NetworkError)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalInboundStreamLinkage: ExternalInboundDataLinkage {
     func invokeAttachLowerProtocol(
@@ -121,7 +116,6 @@ public protocol ExternalInboundStreamLinkage: ExternalInboundDataLinkage {
 
 // MARK: - Inbound flow linkages
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalInboundFlowLinkage: ExternalUpperProtocolLinkage {
     func handleNewInboundFlowEvent(
@@ -132,7 +126,6 @@ public protocol ExternalInboundFlowLinkage: ExternalUpperProtocolLinkage {
     )
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalInboundDatagramFlowLinkage: ExternalInboundFlowLinkage {
     func invokeAttachLowerProtocol(
@@ -144,7 +137,6 @@ public protocol ExternalInboundDatagramFlowLinkage: ExternalInboundFlowLinkage {
     ) throws(NetworkError)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalInboundStreamFlowLinkage: ExternalInboundFlowLinkage {
     func invokeAttachLowerProtocol(
@@ -158,7 +150,6 @@ public protocol ExternalInboundStreamFlowLinkage: ExternalInboundFlowLinkage {
 
 // MARK: - Lower linkages
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalLowerProtocolLinkage: ExternalProtocolLinkage {
     func protocolIsConnected(in eventContext: inout NetworkContext.EventContext) -> Bool
@@ -189,7 +180,6 @@ public protocol ExternalLowerProtocolLinkage: ExternalProtocolLinkage {
     ) -> NetworkMetrics?
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalOutboundDatagramLinkage: ExternalLowerProtocolLinkage {
     func invokeAttachUpperProtocol(
@@ -220,7 +210,6 @@ public protocol ExternalOutboundDatagramLinkage: ExternalLowerProtocolLinkage {
     ) throws(NetworkError)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalOutboundStreamLinkage: ExternalLowerProtocolLinkage {
     func invokeAttachUpperProtocol(
@@ -301,7 +290,6 @@ extension ExternalOutboundStreamLinkage {
 
 // MARK: - Listener linkages
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalDatagramListenerLinkage: ExternalLowerProtocolLinkage {
     func invokeAttachUpperProtocol(
@@ -326,7 +314,6 @@ public protocol ExternalDatagramListenerLinkage: ExternalLowerProtocolLinkage {
     ) throws(NetworkError) -> BaseOutboundDatagramLinkage
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalStreamListenerLinkage: ExternalLowerProtocolLinkage {
     func invokeAttachUpperProtocol(
@@ -353,7 +340,6 @@ public protocol ExternalStreamListenerLinkage: ExternalLowerProtocolLinkage {
 
 // MARK: - Multipath linkages
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ExternalDatagramMultipathLinkage: ExternalProtocolLinkage {
     func invokeAttachLowerProtocolForNewPath(

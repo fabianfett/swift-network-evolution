@@ -12,7 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public enum ProtocolLevel: Sendable, Hashable {
     case link
@@ -22,7 +21,6 @@ public enum ProtocolLevel: Sendable, Hashable {
     case persistentApplication
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum ProtocolMapping: Sendable {
     case oneToOne
@@ -30,7 +28,6 @@ public enum ProtocolMapping: Sendable {
     case oneToMany
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct ProtocolIdentifier: Hashable, Sendable {
     #if NETWORK_EMBEDDED
@@ -203,7 +200,6 @@ public struct ProtocolIdentifier: Hashable, Sendable {
     }
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public protocol NetworkProtocol: Sendable {
     associatedtype Options: PerProtocolOptions
@@ -216,7 +212,6 @@ public protocol NetworkProtocol: Sendable {
     func newPerProtocolMetadata() -> Metadata?
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct ProtocolDefinition<P: NetworkProtocol>: Equatable, CustomStringConvertible, Sendable {
     let identifier: ProtocolIdentifier

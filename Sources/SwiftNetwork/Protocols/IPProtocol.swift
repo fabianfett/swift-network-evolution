@@ -25,7 +25,6 @@ internal import Logging
 internal import os
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct IPProtocol: NetworkProtocol {
     public typealias Options = IPOptions
@@ -2356,7 +2355,6 @@ public struct IPProtocol: NetworkProtocol {
     #endif
 }
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 extension ProtocolOptions<IPProtocol> {
     var version: IPProtocol.Version {

@@ -25,7 +25,6 @@ internal import Logging
 internal import os
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct UDPProtocol: NetworkProtocol {
     public typealias Options = UDPOptions

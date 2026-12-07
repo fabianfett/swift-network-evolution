@@ -39,7 +39,6 @@ struct MultiplexedFlowTableEntry<Flow: ~Copyable>: ~Copyable {
 // Flows are only ever reached by borrowing: `withFlow` lends out the stored flow for the
 // duration of a closure.
 @available(Network 0.1.0, *)
-@_spi(ProtocolProvider)
 public struct MultiplexedFlowTable<Flow: ~Copyable>: ~Copyable {
     private var entries = NetworkUniqueArray<MultiplexedFlowTableEntry<Flow>>()
     // The position of the first free entry, or -1 if there is none

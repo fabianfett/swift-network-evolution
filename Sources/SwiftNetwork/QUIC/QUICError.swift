@@ -25,7 +25,6 @@ internal import Logging
 internal import os
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct QUICTransportError: NetworkDomainSpecificError {
     public static var domain: NetworkError.Domain { .init(rawValue: "QUICTransportError") }
@@ -170,7 +169,6 @@ public struct QUICTransportError: NetworkDomainSpecificError {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct QUICApplicationError: NetworkDomainSpecificError {
     public static var domain: NetworkError.Domain { .init(rawValue: "QUICApplicationError") }
@@ -201,7 +199,6 @@ public struct QUICApplicationError: NetworkDomainSpecificError {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension NetworkError {
     public init(quicTransportError: QUICTransportError) {

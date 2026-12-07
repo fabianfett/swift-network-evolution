@@ -26,7 +26,6 @@ internal import os
 #endif
 
 /// The type of underlying media for a network link.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public enum InterfaceType: Int, Sendable, CaseIterable {
     /// A virtual or otherwise unknown interface type.
@@ -42,7 +41,6 @@ public enum InterfaceType: Int, Sendable, CaseIterable {
 }
 
 /// The subtype of underlying media for a network link.
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public enum InterfaceSubtype: Int, Sendable, CaseIterable {
     /// A virtual or otherwise unknown interface subtype.
@@ -77,7 +75,6 @@ struct InterfaceFlagDefinitions {
 }
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct Interface: Sendable, Hashable, CustomStringConvertible {
 

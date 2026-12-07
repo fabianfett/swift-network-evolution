@@ -12,7 +12,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public struct QUICPathInfo: Sendable, Equatable {
     public let isValidated: Bool
@@ -20,7 +19,6 @@ public struct QUICPathInfo: Sendable, Equatable {
     public let local: AddressEndpoint
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum QUICEvent: DomainSpecificNetworkProtocolEvent {
     public var domain: NetworkEventDomain { .init(domain: "QUIC") }

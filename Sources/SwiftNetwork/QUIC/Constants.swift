@@ -77,7 +77,6 @@ enum Constants {
     static let streamDataMaxSize = UInt32.max
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public enum QUICVersion: UInt32, Sendable {
     case negotiation = 0

@@ -25,7 +25,6 @@ internal import Logging
 internal import os
 #endif
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 // Linkage families are empty type-level tags that name a set of paired linkages. They carry
 // no state, so their metatypes are safe to capture across isolation boundaries.
@@ -35,14 +34,12 @@ public protocol LinkageFamily: Sendable {
     associatedtype Lower: LowerProtocolLinkage where Lower.PairedUpperLinkage == Upper
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol DataLinkageFamily: LinkageFamily where Upper: InboundDataLinkage, Lower: OutboundDataLinkage {
     associatedtype Listener: ListenerLinkage
     associatedtype InboundFlow: InboundFlowLinkage
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol DatagramLinkageFamily: DataLinkageFamily
 where
@@ -54,7 +51,6 @@ where
     Listener.PairedUpperLinkage == InboundFlow
 {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol StreamLinkageFamily: DataLinkageFamily
 where
@@ -69,7 +65,6 @@ where
 /// A strongly typed structure that identifies another protocol and dispatches functions to it.
 ///
 /// Each linkage is paired with a matching linkage.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ProtocolLinkage: Hashable {
     init()
@@ -83,7 +78,6 @@ extension ProtocolLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol UpperProtocolLinkage: ProtocolLinkage {
     /// The lower linkage this upper linkage attaches to.
@@ -166,7 +160,6 @@ extension UpperProtocolLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol InboundDataLinkage: UpperProtocolLinkage where PairedLowerLinkage: OutboundDataLinkage {
     func handleInboundDataAvailableEvent(
@@ -213,7 +206,6 @@ extension InboundDataLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol InboundFlowLinkage: UpperProtocolLinkage where PairedLowerLinkage: ListenerLinkage {
     associatedtype DataLinkage: OutboundDataLinkage
@@ -253,7 +245,6 @@ extension InboundFlowLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol ListenerLinkage: LowerProtocolLinkage where PairedUpperLinkage: InboundFlowLinkage {
     func invokeAttachUpperProtocolToNewFlow(
@@ -270,7 +261,6 @@ public protocol ListenerLinkage: LowerProtocolLinkage where PairedUpperLinkage: 
     ) throws(NetworkError) -> PairedUpperLinkage.DataLinkage
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol LowerProtocolLinkage: ProtocolLinkage {
     /// The upper linkage this lower linkage attaches to.
@@ -315,7 +305,6 @@ public protocol LowerProtocolLinkage: ProtocolLinkage {
     ) -> NetworkMetrics?
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OutboundDataLinkage: LowerProtocolLinkage where PairedUpperLinkage: InboundDataLinkage {}
 
@@ -389,12 +378,10 @@ extension LowerProtocolLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol InboundDatagramLinkage: InboundDataLinkage where PairedLowerLinkage: OutboundDatagramLinkage {
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OutboundDatagramLinkage: OutboundDataLinkage where PairedUpperLinkage: InboundDatagramLinkage {
     func receiveDatagrams(
@@ -417,7 +404,6 @@ public protocol OutboundDatagramLinkage: OutboundDataLinkage where PairedUpperLi
     ) throws(NetworkError)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension OutboundDatagramLinkage {
     public func invokeReceiveDatagrams(
@@ -465,7 +451,6 @@ extension OutboundDatagramLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol InboundStreamLinkage: InboundDataLinkage where PairedLowerLinkage: OutboundStreamLinkage {
     func handleInboundAbortedEvent(
@@ -518,7 +503,6 @@ extension InboundStreamLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol OutboundStreamLinkage: OutboundDataLinkage where PairedUpperLinkage: InboundStreamLinkage {
     func receiveStreamData(
@@ -555,7 +539,6 @@ public protocol OutboundStreamLinkage: OutboundDataLinkage where PairedUpperLink
     ) throws(NetworkError)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension OutboundStreamLinkage {
     public func invokeReceiveStreamData(
@@ -667,7 +650,6 @@ extension OutboundStreamLinkage {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol MultipathLinkage: ProtocolLinkage {
     associatedtype MultipathLowerProtocol: LowerProtocolLinkage
@@ -681,27 +663,21 @@ public protocol MultipathLinkage: ProtocolLinkage {
     ) throws(NetworkError)
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol InboundDatagramFlowLinkage: InboundFlowLinkage where PairedLowerLinkage: DatagramListenerLinkage {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol DatagramListenerLinkage: ListenerLinkage where PairedUpperLinkage: InboundDatagramFlowLinkage {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol InboundStreamFlowLinkage: InboundFlowLinkage where PairedLowerLinkage: StreamListenerLinkage {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol StreamListenerLinkage: ListenerLinkage where PairedUpperLinkage: InboundStreamFlowLinkage {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol DatagramMultipathLinkage: MultipathLinkage where MultipathLowerProtocol: OutboundDatagramLinkage {}
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension LowerProtocolLinkage where Self: ProtocolInstanceAsLinkage, Self: LowerProtocolHandler {
     public mutating func invokeAttachUpperProtocol(
@@ -715,7 +691,6 @@ extension LowerProtocolLinkage where Self: ProtocolInstanceAsLinkage, Self: Lowe
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension UpperProtocolLinkage
 where Self: ProtocolInstanceAsLinkage, Self: UpperProtocolHandler, Self == Self.LowerProtocol.PairedUpperLinkage {

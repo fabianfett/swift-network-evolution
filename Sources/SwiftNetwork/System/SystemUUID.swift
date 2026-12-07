@@ -29,7 +29,6 @@ internal import os
 internal import Synchronization
 #endif
 
-@_spi(Essentials)
 @available(Network 0.1.0, *)
 public struct SystemUUID: Hashable, Equatable, CustomStringConvertible, Sendable, BitwiseCopyable {
 

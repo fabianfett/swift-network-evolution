@@ -30,7 +30,6 @@ internal import os
 /// Bottom protocols sit at the bottom of a stack and have only an upper protocol.
 ///
 /// Conform to `BottomStreamProtocol` or `BottomDatagramProtocol`.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol BottomProtocolHandler<LinkageType>: ~Copyable, OutboundDataHandler {
     /// The lower linkage type that represents this protocol to the protocol above it.
@@ -87,7 +86,6 @@ public protocol BottomProtocolHandler<LinkageType>: ~Copyable, OutboundDataHandl
     var protocolEstablishmentReport: ProtocolEstablishmentReport? { get }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension BottomProtocolHandler where Self: ~Copyable {
     /// Indicates to the upper protocol that this protocol is connected.
@@ -136,7 +134,6 @@ extension BottomProtocolHandler where Self: ~Copyable {
     }
 }
 
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 extension BottomProtocolHandler where Self: ~Copyable, LinkageType.PairedUpperLinkage: InboundDataLinkage {
     /// Indicates to the upper protocol that this protocol has data available to read.
@@ -195,7 +192,6 @@ extension BottomProtocolHandler where Self: ~Copyable, LinkageType.PairedUpperLi
 }
 
 /// Bottom protocol with an upper stream linkage.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol BottomStreamProtocol: ~Copyable, BottomProtocolHandler, OutboundStreamHandler
 where LinkageType: OutboundStreamLinkage, LinkageType.PairedUpperLinkage == UpperProtocol {
@@ -226,7 +222,6 @@ where LinkageType: OutboundStreamLinkage, LinkageType.PairedUpperLinkage == Uppe
 }
 
 /// Bottom protocol with an upper datagram linkage.
-@_spi(ProtocolProvider)
 @available(Network 0.1.0, *)
 public protocol BottomDatagramProtocol: ~Copyable, BottomProtocolHandler, OutboundDatagramHandler
 where LinkageType: OutboundDatagramLinkage, LinkageType.PairedUpperLinkage == UpperProtocol {
