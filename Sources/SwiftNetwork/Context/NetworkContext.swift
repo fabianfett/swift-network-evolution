@@ -156,6 +156,8 @@ public final class NetworkContext: NetworkContextProtocol, @unchecked Sendable {
         }
     }
     var _eventContext: EventContext
+    // Usable from inline for the inlinable `ProtocolInstance.fromExternal` variants.
+    @usableFromInline
     var eventContext: EventContext {
         _read {
             #if DEBUG

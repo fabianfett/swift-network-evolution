@@ -730,50 +730,26 @@ extension NetworkContext.EventContext {
         return try body(&self, value)
     }
 
-    fileprivate mutating func fromExternal<R, E: Error>(
-        index: NetworkStateIndex,
-        _ body: (inout NetworkContext.EventContext) throws(E) -> R
-    ) throws(E) -> R {
+    // The `fromExternal` variants are generic over the body's result and error, and inlinable so
+    // that callers outside the framework specialize them. Their bookkeeping isn't generic, and
+    // stays out of line here.
+
+    /// Starts an external call into `instance`. Returns whether it started one, i.e. whether the
+    /// instance was idle, in which case the caller must call `finishExternalCall(for:)`.
+    @usableFromInline
+    internal mutating func startExternalCall(for instance: InstanceIdentifier) -> Bool {
+        let index = instance.requiredProtocolEventStateIndex
         softAssert()
-        let startedExternalCall = protocolEventStates[index].startExternalCall()
-        defer {
-            if startedExternalCall {
-                protocolEventStates[index].finishExternalCall()
-                drainPendingEvents(index: index)
-            }
-        }
-        return try body(&self)
+        return protocolEventStates[index].startExternalCall()
     }
 
-    fileprivate mutating func fromExternal<R: ~Copyable, E: Error>(
-        index: NetworkStateIndex,
-        _ body: (inout NetworkContext.EventContext) throws(E) -> R
-    ) throws(E) -> R {
-        softAssert()
-        let startedExternalCall = protocolEventStates[index].startExternalCall()
-        defer {
-            if startedExternalCall {
-                protocolEventStates[index].finishExternalCall()
-                drainPendingEvents(index: index)
-            }
-        }
-        return try body(&self)
-    }
-
-    fileprivate mutating func fromExternal<R, T: ~Copyable, E: Error>(
-        index: NetworkStateIndex,
-        _ value: consuming T,
-        _ body: (inout NetworkContext.EventContext, consuming T) throws(E) -> R
-    ) throws(E) -> R {
-        softAssert()
-        let startedExternalCall = protocolEventStates[index].startExternalCall()
-        defer {
-            if startedExternalCall {
-                protocolEventStates[index].finishExternalCall()
-                drainPendingEvents(index: index)
-            }
-        }
-        return try body(&self, value)
+    /// Finishes an external call into `instance` that `startExternalCall(for:)` started, and runs
+    /// the events it queued.
+    @usableFromInline
+    internal mutating func finishExternalCall(for instance: InstanceIdentifier) {
+        let index = instance.requiredProtocolEventStateIndex
+        protocolEventStates[index].finishExternalCall()
+        drainPendingEvents(index: index)
     }
 
     fileprivate mutating func runAsync(
@@ -981,7 +957,7 @@ extension InstanceIdentifier {
     // Replaces what used to be a force-unwrap of an optional index: `.none` is a valid
     // `NetworkStateIndex` value that would otherwise quietly address the first slot.
     @inline(always)
-    private var requiredProtocolEventStateIndex: NetworkStateIndex {
+    fileprivate var requiredProtocolEventStateIndex: NetworkStateIndex {
         let index = protocolEventStateIndex
         precondition(!index.isNone, "Protocol instance is not registered with an event context")
         return index
@@ -1092,29 +1068,47 @@ extension InstanceIdentifier {
         return protocolEventStateIndex
     }
 
+    @inlinable
     public func fromExternal<R, E: Error>(
         in eventContext: inout NetworkContext.EventContext,
         _ body: (inout NetworkContext.EventContext) throws(E) -> R
     ) throws(E) -> R {
-        let protocolEventStateIndex = requiredProtocolEventStateIndex
-        return try eventContext.fromExternal(index: protocolEventStateIndex, body)
+        let startedExternalCall = eventContext.startExternalCall(for: self)
+        defer {
+            if startedExternalCall {
+                eventContext.finishExternalCall(for: self)
+            }
+        }
+        return try body(&eventContext)
     }
 
+    @inlinable
     public func fromExternal<R: ~Copyable, E: Error>(
         in eventContext: inout NetworkContext.EventContext,
         _ body: (inout NetworkContext.EventContext) throws(E) -> R
     ) throws(E) -> R {
-        let protocolEventStateIndex = requiredProtocolEventStateIndex
-        return try eventContext.fromExternal(index: protocolEventStateIndex, body)
+        let startedExternalCall = eventContext.startExternalCall(for: self)
+        defer {
+            if startedExternalCall {
+                eventContext.finishExternalCall(for: self)
+            }
+        }
+        return try body(&eventContext)
     }
 
+    @inlinable
     func fromExternal<R, T: ~Copyable, E: Error>(
         _ value: consuming T,
         in eventContext: inout NetworkContext.EventContext,
         _ body: (inout NetworkContext.EventContext, consuming T) throws(E) -> R
     ) throws(E) -> R {
-        let protocolEventStateIndex = requiredProtocolEventStateIndex
-        return try eventContext.fromExternal(index: protocolEventStateIndex, value, body)
+        let startedExternalCall = eventContext.startExternalCall(for: self)
+        defer {
+            if startedExternalCall {
+                eventContext.finishExternalCall(for: self)
+            }
+        }
+        return try body(&eventContext, value)
     }
 
     public func async(

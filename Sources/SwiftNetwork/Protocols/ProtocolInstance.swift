@@ -118,16 +118,19 @@ extension ProtocolInstance where Self: ~Copyable {
     /// Call this on the context, and call it before the protocol invokes any calls to other protocols.
     /// The block receives the event context, which must be threaded into any calls made to other
     /// protocols so that the state is never re-derived from the context class.
+    @inlinable
     public func fromExternal<R, E: Error>(
         _ block: (inout NetworkContext.EventContext) throws(E) -> R
     ) throws(E) -> R {
         try identifier.fromExternal(in: &context.eventContext, block)
     }
+    @inlinable
     public func fromExternal<R: ~Copyable, E: Error>(
         _ block: (inout NetworkContext.EventContext) throws(E) -> R
     ) throws(E) -> R {
         try identifier.fromExternal(in: &context.eventContext, block)
     }
+    @inlinable
     public func fromExternal<R, T: ~Copyable, E: Error>(
         _ value: consuming T,
         _ block: (inout NetworkContext.EventContext, consuming T) throws(E) -> R
